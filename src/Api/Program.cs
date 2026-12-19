@@ -1,0 +1,12 @@
+global using System.Text.Json;
+global using System.Text;
+global using System.Security.Cryptography;
+global using System.Globalization;
+global using Dapper;
+global using MySqlConnector;
+global using static Guard;
+global using static System.Environment;
+global using BCryptHash = BCrypt.Net.BCrypt;
+var app = HostSetup.Create(args);
+await HostSetup.InitializeAsync(app, app.Lifetime.ApplicationStopping);
+await app.RunAsync();

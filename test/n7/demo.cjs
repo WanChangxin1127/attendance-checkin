@@ -1,10 +1,10 @@
 // 在本机全新演示库及固定业务时钟下录制，不改动系统时间
-const { chromium } = require('playwright-core')
+const { chromium } = require(require.resolve('playwright-core',{paths:[__dirname+'/../n6']}))
 const fs = require('node:fs')
 const path = require('node:path')
 const assert = require('node:assert/strict')
 const { PHOTO_STORE, DEMO_PASSWORD, N7_OUTPUT } = process.env
-const origin = 'http://127.0.0.1:5173'
+const origin = process.env.N6_BASE || 'http://127.0.0.1:8080'
 async function run() {
   assert(DEMO_PASSWORD && PHOTO_STORE && N7_OUTPUT)
   fs.mkdirSync(N7_OUTPUT, { recursive: true })

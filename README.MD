@@ -18,77 +18,43 @@
 | 员工端打卡 | 定位围栏、Wi-Fi、人脸核身三种验证方式；支持上班卡与下班卡、幂等与重复打卡提示 |
 | 异常判定与补卡 | 迟到、早退、缺卡、旷工判定；站内提醒；补卡申请与主管/HR 审批；审批后自动重算当日统计 |
 | 月度报表 | 按部门生成月度考勤报表，支持 Excel 流式导出 |
-| AI 能力 | 人脸核身（EasyAi-Face，可降级）与智能提醒，均为可插拔接入 |
+| AI 能力 | 人脸核身（FaceRecognitionDotNet + ONNX 单帧防伪，可降级）与智能提醒，均为可插拔接入 |
 
 演示账号：员工 `employee` / `employee2` / `employee3`，主管 `manager`，HR `hr`，系统管理员 `admin`。首次初始化时通过 `DEMO_PASSWORD` 环境变量设置统一演示密码。
 
-## 技术栈
+## 本地 Docker 部署
 
-| 层次 | 选型 |
-| --- | --- |
-| 前端 | Vue 3 + TypeScript + Vite + Element Plus |
-| 后端 | Spring Boot 3 + MyBatis-Plus（单 Maven 模块） |
-| 数据库 | MySQL 8（18 张表，建表与种子数据见 `src/main/resources/db/`） |
-| 缓存 | Redis（排班缓存、幂等、配置缓存） |
-| 定时任务 | Spring `@Scheduled` |
-| 报表导出 | EasyExcel |
-| AI 核身 | EasyAi-Face（独立 Java 服务，`FACE_MODE=disabled / mock / sdk` 三档切换） |
-| 运行环境 | JDK 21、Maven 3.9、Node.js 22.12+、MySQL 8、Redis |
-
-## 部署方式
-
-### 脚本部署（推荐）
-
-前置条件：JDK 21、Maven 3.9、Node.js 22，以及可用的 Docker（Docker Desktop / Rancher Desktop，含 Docker Compose v2）。MySQL 8、Redis 7、RabbitMQ 3 由 [docker-compose.yml](deployments/docker-compose.yml) 启动，默认映射到宿主机 `127.0.0.1` 的 `13306` / `16379` / `5673`、`15673`，不与系统自带服务冲突；首次启动自动执行建表与种子脚本。
-
-在仓库根目录执行（本地即 `dev/` 目录）：
+只需支持 Linux x64 容器的 Docker 和 Compose v2。在仓库根目录用 PowerShell 准备配置。
 
 ```powershell
-Copy-Item deployments/.env.example deployments/.env
-# 编辑 deployments/.env，填写 MYSQL_ROOT_PASSWORD / DB_PASSWORD / REDIS_PASSWORD / RABBITMQ_DEFAULT_PASS 等，不要提交 .env
-
-powershell -ExecutionPolicy Bypass -File deployments/deploy.ps1 build
-powershell -ExecutionPolicy Bypass -File deployments/deploy.ps1 start
-powershell -ExecutionPolicy Bypass -File deployments/deploy.ps1 verify
-powershell -ExecutionPolicy Bypass -File deployments/deploy.ps1 stop
+if (!(Test-Path deployments/.env)) { Copy-Item deployments/.env.example deployments/.env }
 ```
 
-脚本支持 `build` / `start` / `stop` / `restart` / `status` / `verify` / `infra-up` / `infra-down`。`start` 用 Docker Compose 启动 MySQL → Redis → RabbitMQ 并等待健康检查，再启动人脸服务（可选）→ 后端 → 前端；`stop` 逆序停止应用并 `compose down` 中间件（保留数据卷）。默认访问地址：后端 `http://127.0.0.1:8080`，前端 `http://127.0.0.1:5173`，RabbitMQ 管理台 `http://127.0.0.1:15673`。详细参数与排错见 [部署脚本说明](deployments/README.md)。
-
-### 手工启动
-
-不使用脚本时，先用 `docker compose -f deployments/docker-compose.yml --env-file deployments/.env up -d --wait` 启动中间件，再执行：
+编辑 `deployments/.env`，分别设置 `MYSQL_ROOT_PASSWORD`、`DB_PASSWORD`、`REDIS_PASSWORD`、`RABBITMQ_DEFAULT_PASS` 和至少 10 位的 `DEMO_PASSWORD`。保留已有卷时沿用原数据库密码。
 
 ```powershell
-mvn -f pom.xml clean package -DskipTests
-java -Duser.timezone=UTC -jar target/attendance-1.0.0.jar
+docker compose --env-file deployments/.env -f deployments/docker-compose.yml up -d --build --wait
+```
 
+打开 [考勤系统](http://127.0.0.1:8080)。首次启动自动初始化 18 张表和演示账号，再次启动保留数据。应用容器同时提供页面、`/api` 和 [健康检查](http://127.0.0.1:8080/actuator/health)。RabbitMQ 3 随本地环境启动，当前业务事件在进程内处理。
+
+人脸识别默认关闭。真实模式需额外挂载只读模型和授权底图，按 [核身配置](docs/tech/face-service.md) 操作。浏览器无需连接独立核身端口。验证、停止、升级及常见问题见[部署说明](deployments/README.md)。
+
+## 开发与打包
+
+Vue 3 · TypeScript · Vite · Element Plus · C# · ASP.NET Core 10 Minimal API · Dapper · MySqlConnector · MySQL 8 · Redis 7 · MiniExcel。BackgroundService 定期补判异常。开发环境使用 .NET 10 SDK 和 Node.js 22.12+。Windows x64 打包命令如下。
+
+```powershell
 npm.cmd --prefix frontend ci
-npm.cmd --prefix frontend run dev
+npm.cmd --prefix frontend run build
+dotnet build Attendance.slnx -c Release
+dotnet publish src/Api -c Release -r win-x64 --no-self-contained -o artifacts/publish
 ```
 
-人脸核身默认关闭；启用真实 SDK 与单帧防伪模型见 [EasyAi-Face 部署说明](docs/tech/face-service.md)。
+发布目录含前端资源、后端和核身类库，运行需要 ASP.NET Core 10 运行时。请按[配置说明](deployments/README.md)注入环境变量，再运行 `dotnet artifacts/publish/Attendance.Api.dll`。
 
-## 目录说明
+## 源码与验证
 
-```
-仓库根/
-├── README.MD          # 本文件
-├── README_EN.MD       # 英文版开发说明
-├── LICENSE            # 许可协议：PolyForm NC 1.0.0
-├── .gitignore         # 忽略规则
-├── docs/              # 产品与流程文档（PRD、计划、报告及 prd/、domain/、tech/、tasks/ 等子目录）
-├── src/               # 后端源码（含人脸核身服务 src/face）
-├── test/              # 测试脚本、用例与 Postman 集合
-├── frontend/          # 前端源码
-├── deployments/       # 部署脚本、Compose 与环境变量模板（.env、.run/ 不入库）
-└── pom.xml            # 后端 Maven 构建入口
-```
-
-## 文档入口
-
-- [详细需求（N1）](docs/01_详细需求.md)
-- [开发计划（N2）](docs/02_开发计划.md)
-- [测试计划（N3）](docs/03_测试计划.md)
-- [部署计划（N4）](docs/04_部署计划.md)
-- [文档索引](docs/README.md)
+- `src/Api/` 业务接口与后台任务，`src/face/` C# 核身类库，`src/db/` 初始化 SQL，`frontend/` 页面。
+- `test/` 包含独立验收宿主、Postman 集合、浏览器回归和合成样本测试。
+- [需求与计划](docs/README.md) · [回归结果](docs/06_测试报告.md) · [部署验证](docs/07_部署验证.md)

@@ -1,0 +1,20 @@
+# 真实模式仅将模型及受控档案以只读方式交给 C# 类库
+services:
+  app:
+    environment:
+      FACE_MODE: sdk
+      FACE_MODELS: /face/models
+      PHOTO_STORE: /face/photos
+    volumes:
+      - type: bind
+        source: ${FACE_MODELS:?set FACE_MODELS in deployments/.env}
+        target: /face/models
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${PHOTO_STORE:?set PHOTO_STORE in deployments/.env}
+        target: /face/photos
+        read_only: true
+        bind:
+          create_host_path: false

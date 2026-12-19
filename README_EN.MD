@@ -18,81 +18,43 @@ Employee Attendance Check-in System: a demo attendance management system for emp
 | Check-in | Geofence, Wi-Fi and face verification; clock-in and clock-out, idempotency and duplicate check-in hints |
 | Exceptions & makeup | Late, early leave, missing punch and absenteeism evaluation; in-app reminders; makeup requests with supervisor/HR approval and automatic daily recalculation |
 | Monthly report | Department monthly attendance report with streaming Excel export |
-| AI capabilities | Face verification (EasyAi-Face, degradable) and smart reminders, both pluggable |
+| AI capabilities | Face verification (FaceRecognitionDotNet with single-frame anti-spoofing and fallback) and smart reminders, both pluggable |
 
 Demo accounts: employees `employee` / `employee2` / `employee3`, supervisor `manager`, HR `hr`, system admin `admin`. The shared demo password is set via `DEMO_PASSWORD` on first initialization.
 
-## Tech Stack
+## Run locally with Docker
 
-| Layer | Choice |
-| --- | --- |
-| Frontend | Vue 3 + TypeScript + Vite + Element Plus |
-| Backend | Spring Boot 3 + MyBatis-Plus (single Maven module) |
-| Database | MySQL 8 (18 tables; schema and seed data under `src/main/resources/db/`) |
-| Cache | Redis (schedule cache, idempotency, config cache) |
-| Scheduling | Spring `@Scheduled` |
-| Export | EasyExcel |
-| Face verification | EasyAi-Face (standalone Java service; `FACE_MODE=disabled / mock / sdk`) |
-| Runtime | JDK 21, Maven 3.9, Node.js 22.12+, MySQL 8, Redis |
-
-## Deployment
-
-### Scripted deployment (recommended)
-
-Prerequisites: JDK 21, Maven 3.9, Node.js 22, MySQL 8 and Redis running, with an isolated `attendance` database and account prepared as described in the [deployment plan](docs/04_部署计划.md).
-
-Run from the repository root (the `dev/` directory locally):
+Use Docker with Linux x64 containers and Compose v2. From the repository root, prepare a local configuration file in PowerShell.
 
 ```powershell
-Copy-Item deployments/.env.example deployments/.env
-# Edit deployments/.env and fill in DB_USER / DB_PASSWORD / DEMO_PASSWORD; never commit .env
-
-powershell -ExecutionPolicy Bypass -File deployments/deploy.ps1 build
-powershell -ExecutionPolicy Bypass -File deployments/deploy.ps1 start
-powershell -ExecutionPolicy Bypass -File deployments/deploy.ps1 verify
-powershell -ExecutionPolicy Bypass -File deployments/deploy.ps1 stop
+if (!(Test-Path deployments/.env)) { Copy-Item deployments/.env.example deployments/.env }
 ```
 
-Supported actions: `build` / `start` / `stop` / `restart` / `status` / `verify`. Services start in the order `MySQL → Redis → face service (optional) → backend → frontend`. Default URLs: backend `http://127.0.0.1:8080`, frontend `http://127.0.0.1:5173`. See the [deployment scripts guide](deployments/README.md) for settings and troubleshooting.
-
-### Manual startup
+Edit `deployments/.env`. Set unique values for MYSQL_ROOT_PASSWORD, DB_PASSWORD, REDIS_PASSWORD and RABBITMQ_DEFAULT_PASS. Set DEMO_PASSWORD to at least 10 characters. Keep the original database credentials when reusing a volume.
 
 ```powershell
-$env:DB_USER = 'attendance'
-$env:DB_PASSWORD = Read-Host 'MySQL password' -MaskInput
-$env:DEMO_PASSWORD = Read-Host 'Demo password for first init, at least 10 chars' -MaskInput
-$env:DB_INIT = 'always'
-$env:SPRING_PROFILES_ACTIVE = 'dev'
-$env:FACE_MODE = 'mock'
-mvn -f pom.xml clean package
-java "-Duser.timezone=UTC" -jar target/attendance-1.0.0.jar
+docker compose --env-file deployments/.env -f deployments/docker-compose.yml up -d --build --wait
+```
 
+Open [the app](http://127.0.0.1:8080) or [check its health](http://127.0.0.1:8080/actuator/health). A fresh volume initializes 18 tables and demo users. Existing passwords and records survive restarts. The app serves Vue and the API on one port. RabbitMQ 3 is included in the local stack. Application events run in process.
+
+Face verification defaults to disabled. For the real SDK, set FACE_MODE=sdk, FACE_MODELS and PHOTO_STORE. Use `pwsh -File deployments/deploy.ps1 start` to apply the SDK overlay. The C# library reads models and consented photos from read-only mounts. See [model setup](docs/tech/face-service.md) and [operations](deployments/README.md).
+
+## Build for Windows x64
+
+Vue 3 · TypeScript · Vite · Element Plus · C# · ASP.NET Core 10 Minimal API · Dapper · MySqlConnector · MySQL 8 · Redis 7 · MiniExcel. Use .NET 10 SDK and Node.js 22.12 or newer.
+
+```powershell
 npm.cmd --prefix frontend ci
-npm.cmd --prefix frontend run dev
+npm.cmd --prefix frontend run build
+dotnet build Attendance.slnx -c Release
+dotnet publish src/Api -c Release -r win-x64 --no-self-contained -o artifacts/publish
 ```
 
-Face verification is disabled by default; see the [EasyAi-Face guide](docs/tech/face-service.md) to enable the real SDK and single-frame anti-spoofing model.
+The publish folder includes the website, API and face library. Install the ASP.NET Core 10 runtime, supply database and Redis settings through the environment, then run `dotnet artifacts/publish/Attendance.Api.dll`.
 
-## Directory Layout
+## Repository guide
 
-```
-repository root/
-├── README.MD          # Chinese developer guide
-├── README_EN.MD       # This file
-├── LICENSE            # License: PolyForm NC 1.0.0
-├── .gitignore         # Ignore rules
-├── docs/              # Product and process documents (PRD, plans, reports, with prd/, domain/, tech/, tasks/ etc.)
-├── src/               # Backend source (face verification service under src/face)
-├── test/              # Test scripts, cases and Postman collection
-├── frontend/          # Frontend source
-├── deployments/       # Deployment scripts, Compose and env template (.env, .run/ are not tracked)
-└── pom.xml            # Backend Maven entry
-```
-
-## Documents
-
-- [Detailed requirements (N1)](docs/01_详细需求.md)
-- [Development plan (N2)](docs/02_开发计划.md)
-- [Test plan (N3)](docs/03_测试计划.md)
-- [Deployment plan (N4)](docs/04_部署计划.md)
-- [Document index](docs/README.md)
+- `src/Api/` contains routes, business logic and background jobs. `src/face/` contains the SDK integration. Database scripts live in `src/db/`.
+- `frontend/` contains the Vue application. `test/` includes the isolated test host, Postman collection, browser tests and synthetic fixtures generator.
+- [Documentation](docs/README.md) · [Tests](docs/06_测试报告.md) · [Deployment checks](docs/07_部署验证.md)

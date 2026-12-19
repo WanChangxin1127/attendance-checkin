@@ -1,0 +1,18 @@
+services:
+  mysql:
+    image: mysql:8.0
+    ports: ["127.0.0.1::3306"]
+    tmpfs: ["/var/lib/mysql"]
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: ${N6_DATABASE:?}
+      MYSQL_USER: n6
+      MYSQL_PASSWORD: ${DB_PASSWORD:?}
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h127.0.0.1", "--silent"]
+      interval: 2s
+      retries: 45
+  redis:
+    image: redis:7-alpine
+    ports: ["127.0.0.1::6379"]
+    tmpfs: ["/data"]

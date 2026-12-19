@@ -1,8 +1,8 @@
 // 在回环测试进程内驱动真实 HTTP、MySQL 和独立 Redis。第三方能力仅使用合成样本。
 const fs = require('node:fs'),
-  https = require('node:https'),
+  http = require('node:http'),
   assert = require('node:assert/strict'),
-  { spawn } = require('node:child_process')
+  { execFileSync } = require('node:child_process')
 const { once } = require('node:events'),
   mysql = require('mysql2/promise'),
   Ajv = require('ajv')
@@ -27,8 +27,7 @@ const eventSchema = new Ajv().compile({
     workDate: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
   },
 })
-const mock = https.createServer(
-  { pfx: fs.readFileSync(env.N6_PFX), passphrase: env.N6_PASS },
+const mock = http.createServer(
   async (req, res) => {
     let raw = ''
     for await (const b of req) raw += b
@@ -145,24 +144,7 @@ async function run() {
   await sql('delete from sched_swap_assignment where employee_id=1')
   mock.listen(19443, '127.0.0.1')
   await once(mock, 'listening')
-  redis = spawn(
-    'redis-server',
-    [
-      '--bind',
-      '127.0.0.1',
-      '--port',
-      '19444',
-      '--save',
-      '',
-      '--appendonly',
-      'no',
-      '--dbfilename',
-      env.N6_DATABASE + '.rdb',
-    ],
-    { windowsHide: true, stdio: 'ignore' },
-  )
-  await new Promise((r) => setTimeout(r, 400))
-  eq(redis.exitCode, null)
+  redis = env.N6_DATABASE
   const ctx = {
     db,
     sql,
@@ -193,8 +175,7 @@ async function run() {
       timeoutReminder = true
     },
     disconnect: async () => {
-      redis.kill()
-      await once(redis, 'exit')
+      execFileSync('docker',['compose','-p',redis,'-f','test/n6/compose.yml','stop','redis'],{windowsHide:true})
     },
   }
   for (const part of [
@@ -221,7 +202,6 @@ run()
     process.exitCode = 1
   })
   .finally(async () => {
-    redis?.kill()
     mock.closeAllConnections()
     mock.close()
     await db?.end()

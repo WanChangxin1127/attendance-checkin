@@ -1,7 +1,7 @@
 const Zip = require('adm-zip')
 function sheet(bytes, assert) {
   const zip = new Zip(bytes)
-  const xml = zip.readAsText('xl/worksheets/sheet1.xml')
+  const xml = zip.readAsText('xl/worksheets/sheet1.xml').replace(/(<\/?)x:/g, '$1')
   for (const label of [
     '工号',
     '姓名',

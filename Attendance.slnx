@@ -1,0 +1,21 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+  </Configurations>
+  <Folder Name="/src/" />
+  <Folder Name="/src/Api/">
+    <Project Path="src/Api/Attendance.Api.csproj" />
+  </Folder>
+  <Folder Name="/src/face/">
+    <Project Path="src/face/Attendance.Face.csproj">
+      <Platform Project="x64" />
+    </Project>
+  </Folder>
+  <Folder Name="/test/" />
+  <Folder Name="/test/Acceptance/">
+    <Project Path="test/Acceptance/Attendance.Acceptance.csproj" />
+  </Folder>
+  <Folder Name="/test/face/">
+    <Project Path="test/face/FaceSmoke.csproj" />
+  </Folder>
+</Solution>

@@ -39,3 +39,9 @@ Thumbs.db
 *.onnx
 *.pem
 *.jks
+
+**/bin/
+**/obj/
+artifacts/
+*.user
+*.img
