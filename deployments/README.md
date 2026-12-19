@@ -8,6 +8,10 @@
 
 **已有数据库须先停写并备份**，按[升级与回滚步骤](../docs/04_部署计划.md#从-v12-升级)执行 `src/db/migrations/1.3-photo.sql`，核对三列后再启动。应用启动会检查结构与新卷读写权限。备份时数据库、私有照片卷和旧照片目录保持同一恢复点。
 
+## 并行预览
+
+有旧版运行时，可使用独立项目 attendance13，执行 `pwsh -File deployments/preview.ps1 start`，访问 [本机预览](http://127.0.0.1:18080/)。首次运行前按下节准备本地配置。模型和旧照目录只读，账号初始密码取 DEMO_PASSWORD。新版自有数据库和卷，不会复用原实例已修改的账号或考勤记录。检查用 `pwsh -File deployments/preview.ps1 verify`，停止用 `pwsh -File deployments/preview.ps1 stop`。
+
 ## 1. 准备配置
 
 首次安装执行 `Copy-Item deployments/.env.example deployments/.env`。保留已有配置，填入独立密码，避免使用样例值。脚本优先读取当前进程中的变量。不要提交 .env。
