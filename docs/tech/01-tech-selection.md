@@ -23,6 +23,6 @@ Vue 3、TypeScript、Vite 和 Element Plus 构建静态页面。ASP.NET Core 10 
 
 [部署说明](../../deployments/README.md)包含本地开发、Release 发布、Compose 启停和排错。Docker 多阶段构建分别生成网页与 linux-x64 发布目录，最终镜像以非 root 用户运行。模型与档案通过外部只读目录提供。
 
-## 8. 阶段出口标准
+## 5. 阶段出口标准
 
 六份实现设计分别对应[身份](identity-access-impl-design.md)、[组织](organization-impl-design.md)、[排班](scheduling-impl-design.md)、[打卡](checkin-impl-design.md)、[处置](attendance-disposition-impl-design.md)、[报表](reporting-impl-design.md)。执行结果见[回归报告](../06_测试报告.md)和[部署验证](../07_部署验证.md)。

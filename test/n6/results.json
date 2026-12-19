@@ -79,15 +79,15 @@
     "TC-SCH-07"
   ],
   "metrics": {
-    "loginP95": 71.5,
-    "todayP95": 5.4,
-    "exceptionsP95": 4.1,
-    "punchP95": 30,
-    "directoryP95": 10.7,
-    "batch500Run1": 434.5,
-    "batch500Run2": 358.8,
-    "scan1000": 7619.7,
-    "report1000": 47,
-    "export10000P95": 530.6
+    "loginP95": 91.1,
+    "todayP95": 8.4,
+    "exceptionsP95": 5.4,
+    "punchP95": 22.5,
+    "directoryP95": 17.1,
+    "batch500Run1": 566.8,
+    "batch500Run2": 566.4,
+    "scan1000": 8682.6,
+    "report1000": 26.6,
+    "export10000P95": 407.1
   }
 }
