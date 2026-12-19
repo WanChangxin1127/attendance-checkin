@@ -36,11 +36,9 @@ Thumbs.db
 *.baiduyun.uploading.cfg
 
 # 人脸适配服务本地构建、模型和凭据
-dev/src/face/bin/
-dev/src/face/obj/
 *.pfx
 *.p12
 *.dat
-dev/test/face/bin/
-dev/test/face/obj/
 *.onnx
+*.pem
+*.jks

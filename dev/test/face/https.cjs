@@ -7,7 +7,7 @@ const capture = fs.readFileSync(PHOTO_STORE + '/capture.jpg').toString('base64')
 const sample = { employeeId: 1, photoRef: 'demo-sample', capture }
 function verify(body, token = FACE_SECRET) {
   return new Promise((resolve, reject) => {
-    const req = https.request('https://127.0.0.1:19445/face', {
+    const req = https.request('https://127.0.0.1:' + (process.env.FACE_PORT || 19445) + '/face', {
       method: 'POST', ca, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
       signal: AbortSignal.timeout(2500),
     }, res => {
@@ -39,9 +39,10 @@ async function run() {
     assert.deepEqual(Object.keys(result).sort(), ['livenessPassed', 'score'])
     assert.equal(result.livenessPassed, true)
     assert(result.score >= 0.85 && result.score <= 1)
+    if (score !== undefined) assert.equal(result.score, score)
     score = result.score
     timings.push(Math.round(performance.now() - start))
   }
-  console.log(JSON.stringify({ sdk: 'FaceRecognitionDotNet 1.3.0.7', sample: 'EG3D, two synthetic views', score, timings }))
+  console.log(JSON.stringify({ sdk: 'EasyAi-Face 466472b', sample: 'EG3D, two synthetic views', score, timings }))
 }
 run().catch(error => { console.error(error.name, error.code); process.exitCode = 1 })

@@ -1,0 +1,6 @@
+EasyAi-Face — https://gitee.com/fushoujiang/easy-ai-face
+Revision 466472b1ffeb25b74a7002d0f602a2827430fbb1, Apache License 2.0
+See LICENSE-easy-ai-face.txt. Original attribution is retained in the source.
+cn.myeasyai.core is adapted for local single-face inference. Training, persistence
+and remote search are omitted. The model face.json and avgFace.png are from
+src/main/resources of that revision.

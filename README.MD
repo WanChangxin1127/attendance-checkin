@@ -31,7 +31,7 @@ java "-Duser.timezone=UTC" -jar dev/target/attendance-1.0.0.jar
 
 ## 本地人脸核身
 
-按 [FaceRecognitionDotNet 部署说明](dev/docs/tech/face-service.md) 启用真实 SDK 和单帧防伪模型。默认示例使用模拟模式。合成样本测试只验证演示流程，不能证明真人活体或生产防作弊效果。
+按 [EasyAi-Face 部署说明](dev/docs/tech/face-service.md) 启用真实 SDK 和单帧防伪模型。默认示例使用模拟模式。合成样本测试只验证演示流程，不能证明真人活体或生产防作弊效果。
 
 ## 文档入口
 

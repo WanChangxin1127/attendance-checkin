@@ -164,8 +164,11 @@ function Get-FaceHealth {
     param([int]$Port)
     $curl = Get-Command curl.exe -ErrorAction SilentlyContinue
     if ($null -eq $curl) { return $null }
-    $output = & $curl.Source -k -s -S --max-time 3 "https://127.0.0.1:$Port/health" 2>$null
-    if ($LASTEXITCODE -ne 0) { return $null }
+    $ca = Get-Setting 'FACE_CA'
+    $tlsArgs = @()
+    if ($ca) { $tlsArgs = @('--cacert', $ca) }
+    $output = & $curl.Source @tlsArgs -fs --max-time 3 "https://127.0.0.1:$Port/health" 2>$null
+    if ($LASTEXITCODE -ne 0 -or $output -notmatch '"matcher"\s*:\s*"EasyAi-Face"') { return $null }
     return (($output | Out-String).Trim())
 }
 
@@ -196,9 +199,7 @@ function Start-FaceService {
         Write-Step "Face service already running (PID $($existing.Id))"
         return
     }
-    $dotnet = Get-Command dotnet.exe -ErrorAction SilentlyContinue
-    if ($null -eq $dotnet) { $dotnet = Get-Command dotnet -ErrorAction SilentlyContinue }
-    if ($null -eq $dotnet) { throw 'dotnet not found in PATH (required for FACE_MODE=sdk).' }
+    $java = Get-Command java -ErrorAction Stop
     foreach ($name in @('FACE_SECRET', 'PHOTO_STORE', 'FACE_MODELS', 'FACE_PFX', 'FACE_PFX_PASSWORD')) {
         [void](Get-RequiredSetting $name)
     }
@@ -208,11 +209,11 @@ function Start-FaceService {
     $faceUrl = Get-Setting 'FACE_URL' "https://127.0.0.1:$facePort/face"
     [Environment]::SetEnvironmentVariable('FACE_URL', $faceUrl, 'Process')
     Write-Warn 'FACE_MODE=sdk requires a JVM truststore for the face certificate. Configure JAVA_TOOL_OPTIONS with -Djavax.net.ssl.trustStore=... per dev/docs/tech/face-service.md if not already set.'
-    $project = Join-Path $script:RootDir 'dev/src/face'
-    if (-not (Test-Path -LiteralPath $project)) { throw "Face project not found: $project" }
+    $project = Join-Path $script:RootDir 'dev/src/face/target/attendance-face.jar'
+    if (-not (Test-Path -LiteralPath $project)) { throw "Face jar not found: $project. Build with FACE_MODE=sdk first." }
     Ensure-RunDir
     Write-Step "Starting face service on 127.0.0.1:$facePort"
-    $proc = Start-Process -FilePath $dotnet.Source -ArgumentList @('run', '-c', 'Release', '--project', ('"' + $project + '"')) -WorkingDirectory $script:RootDir -RedirectStandardOutput (Join-Path $script:RunDir 'face.out.log') -RedirectStandardError (Join-Path $script:RunDir 'face.err.log') -PassThru -WindowStyle Hidden
+    $proc = Start-Process -FilePath $java.Source -ArgumentList @('-Xmx512m', '-jar', ('"' + $project + '"')) -WorkingDirectory $script:RootDir -RedirectStandardOutput (Join-Path $script:RunDir 'face.out.log') -RedirectStandardError (Join-Path $script:RunDir 'face.err.log') -PassThru -WindowStyle Hidden
     Save-Pid 'face' $proc.Id
     $deadline = (Get-Date).AddSeconds([int](Get-Setting 'FACE_WAIT_SECONDS' '120'))
     while ((Get-Date) -lt $deadline) {
@@ -319,6 +320,11 @@ function Invoke-Build {
     Write-Step "Building backend into $output"
     & $mvn.Source -B -ntp -f (Join-Path $script:RootDir 'dev/pom.xml') "-Dbuild.output=$output" clean package '-DskipTests'
     if ($LASTEXITCODE -ne 0) { throw "Backend build failed with exit code $LASTEXITCODE" }
+    if ((Get-Setting 'FACE_MODE' 'disabled') -eq 'sdk') {
+        Write-Step 'Building EasyAi-Face service'
+        & $mvn.Source -B -ntp -f (Join-Path $script:RootDir 'dev/src/face/pom.xml') clean package
+        if ($LASTEXITCODE -ne 0) { throw "Face build failed with exit code $LASTEXITCODE" }
+    }
     Write-Step 'Installing frontend dependencies'
     & $npm.Source --prefix $frontendDir install
     if ($LASTEXITCODE -ne 0) { throw "Frontend install failed with exit code $LASTEXITCODE" }

@@ -46,9 +46,9 @@ powershell -ExecutionPolicy Bypass -File deployments/deploy.ps1 stop
 
 ## 人脸核身（FACE_MODE=sdk）
 
-默认 `FACE_MODE=disabled`。设为 `sdk` 时，脚本会额外启动本机 .NET 核身服务：
+默认 `FACE_MODE=disabled`。设为 `sdk` 后先执行 `build`，再执行 `start`。脚本用 JDK 21 构建并启动本机 EasyAi-Face 核身服务。
 
-- 必填：`FACE_SECRET`（至少 32 位）、`PHOTO_STORE`、`FACE_MODELS`、`FACE_PFX`、`FACE_PFX_PASSWORD`。
+- 必填：`FACE_SECRET`（至少 32 位）、`PHOTO_STORE`、`FACE_MODELS`、`FACE_PFX`、`FACE_PFX_PASSWORD`。使用自签证书时，设置 `FACE_CA` 指向受信任的 PEM 证书供健康检查使用。
 - `FACE_URL` 默认 `https://127.0.0.1:<FACE_PORT>/face`。
 - 后端访问 HTTPS 核身服务需要在本次 Java 进程中配置信任库（`JAVA_TOOL_OPTIONS=-Djavax.net.ssl.trustStore=...`）；证书、模型和底图的准备步骤见 [本地核身说明](../dev/docs/tech/face-service.md)。
 - 合成样本仅用于演示流程验证；日志不输出照片或特征。
