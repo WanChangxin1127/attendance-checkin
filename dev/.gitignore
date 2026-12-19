@@ -1,5 +1,4 @@
-# 内容与素材不入库（文章、脚本、图片、视频）
-content/
+# 本文件随 dev 目录入库；项目根目录的 content/ 与 README.MD 由 .git/info/exclude 仅在本机忽略
 *.secret
 *.rdb
 *.tsbuildinfo
@@ -11,7 +10,7 @@ content/
 
 # 运行时产物
 node_modules/
-dev/deployments/.run/
+deployments/.run/
 target/
 dist/
 build/
