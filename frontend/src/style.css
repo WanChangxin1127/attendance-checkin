@@ -2,10 +2,11 @@
   --brand: oklch(51% 0.19 28);
   --brand-hover: oklch(44% 0.17 28);
   --tint: oklch(96% 0.022 28);
-  --ink: oklch(25% 0.012 30);
-  --muted: oklch(46% 0.014 35);
-  --line: oklch(90% 0.006 55);
-  --bg: oklch(97.7% 0.004 62);
+  --ink: #1f1f1f;
+  --muted: #666666;
+  --line: #e5e5e5;
+  --bg: #ffffff;
+  --fill: #f5f5f5;
   --good: oklch(42% 0.09 166);
   --el-color-primary: var(--brand);
   font:
@@ -51,7 +52,7 @@ button {
   font-weight: 500;
 }
 button:hover {
-  background: var(--bg);
+  background: var(--fill);
 }
 button:disabled {
   opacity: 0.6;
@@ -97,7 +98,7 @@ select,
 textarea {
   max-width: 100%;
   min-width: 0;
-  border: 1px solid oklch(78% 0.01 45);
+  border: 1px solid #d6d6d6;
   padding: 10px 13px;
   background: white;
   border-radius: 8px;
@@ -288,7 +289,7 @@ th {
 th {
   font-weight: 500;
   color: var(--muted);
-  background: var(--bg);
+  background: var(--fill);
 }
 tr:last-child td {
   border: none;
@@ -311,7 +312,7 @@ tr:last-child td {
   color: var(--muted);
 }
 .tag {
-  background: var(--bg);
+  background: var(--fill);
   padding: 4px 11px;
   border-radius: 6px;
   font-size: 0.9rem;

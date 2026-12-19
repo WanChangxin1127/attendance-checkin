@@ -180,7 +180,7 @@ function file(event: Event) {
 .method {
   display: flex;
   gap: 4px;
-  background: var(--bg);
+  background: var(--fill);
   padding: 5px;
   border-radius: 11px;
   margin: 32px 0 16px;
@@ -197,7 +197,7 @@ function file(event: Event) {
   background: white;
   color: var(--brand);
   font-weight: 650;
-  box-shadow: 0 1px 4px #28191321;
+  box-shadow: 0 1px 4px #00000014;
 }
 .note {
   color: var(--muted);
