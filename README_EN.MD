@@ -2,7 +2,6 @@
 
 > This project is for non-commercial use only. Commercial use requires separate authorization. See [LICENSE](LICENSE).
 >
-> One System a Week · Week 01 · Employee Attendance Check-in System (`week-01-attendance-checkin`)
 > This guide is for developers and covers the system name, features, tech stack and deployment.
 
 ## System Name

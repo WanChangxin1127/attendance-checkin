@@ -2,7 +2,6 @@
 
 > 本项目仅限非商业用途，商业使用需另行取得授权。详见 [LICENSE](LICENSE)。
 >
-> 一周一系统 · 第 01 周 · 员工考勤打卡系统（`week-01-attendance-checkin`）
 > 本文件面向开发者，说明系统名称、功能范围、技术栈与部署方式。
 
 ## 系统名称
@@ -40,36 +39,32 @@
 
 ### 脚本部署（推荐）
 
-前置条件：JDK 21、Maven 3.9、Node.js 22、MySQL 8 与 Redis 已启动，并已按 [部署计划](docs/04_部署计划.md) 建好隔离的 `attendance` 库与初始化账号。
+前置条件：JDK 21、Maven 3.9、Node.js 22，以及可用的 Docker（Docker Desktop / Rancher Desktop，含 Docker Compose v2）。MySQL 8、Redis 7、RabbitMQ 3 由 [docker-compose.yml](deployments/docker-compose.yml) 启动，默认映射到宿主机 `127.0.0.1` 的 `13306` / `16379` / `5673`、`15673`，不与系统自带服务冲突；首次启动自动执行建表与种子脚本。
 
-在项目根目录执行：
+在仓库根目录（`dev/`）执行：
 
 ```powershell
-Copy-Item dev/deployments/.env.example dev/deployments/.env
-# 编辑 dev/deployments/.env，填写 DB_USER / DB_PASSWORD / DEMO_PASSWORD 等，不要提交 .env
+Copy-Item deployments/.env.example deployments/.env
+# 编辑 deployments/.env，填写 MYSQL_ROOT_PASSWORD / DB_PASSWORD / REDIS_PASSWORD / RABBITMQ_DEFAULT_PASS 等，不要提交 .env
 
-powershell -ExecutionPolicy Bypass -File dev/deployments/deploy.ps1 build
-powershell -ExecutionPolicy Bypass -File dev/deployments/deploy.ps1 start
-powershell -ExecutionPolicy Bypass -File dev/deployments/deploy.ps1 verify
-powershell -ExecutionPolicy Bypass -File dev/deployments/deploy.ps1 stop
+powershell -ExecutionPolicy Bypass -File deployments/deploy.ps1 build
+powershell -ExecutionPolicy Bypass -File deployments/deploy.ps1 start
+powershell -ExecutionPolicy Bypass -File deployments/deploy.ps1 verify
+powershell -ExecutionPolicy Bypass -File deployments/deploy.ps1 stop
 ```
 
-脚本支持 `build` / `start` / `stop` / `restart` / `status` / `verify`，按 `MySQL → Redis → 人脸服务（可选）→ 后端 → 前端` 顺序启动。默认访问地址：后端 `http://127.0.0.1:8080`，前端 `http://127.0.0.1:5173`。详细参数与排错见 [部署脚本说明](deployments/README.md)。
+脚本支持 `build` / `start` / `stop` / `restart` / `status` / `verify` / `infra-up` / `infra-down`。`start` 用 Docker Compose 启动 MySQL → Redis → RabbitMQ 并等待健康检查，再启动人脸服务（可选）→ 后端 → 前端；`stop` 逆序停止应用并 `compose down` 中间件（保留数据卷）。默认访问地址：后端 `http://127.0.0.1:8080`，前端 `http://127.0.0.1:5173`，RabbitMQ 管理台 `http://127.0.0.1:15673`。详细参数与排错见 [部署脚本说明](deployments/README.md)。
 
 ### 手工启动
 
-```powershell
-$env:DB_USER = 'attendance'
-$env:DB_PASSWORD = Read-Host 'MySQL 密码' -MaskInput
-$env:DEMO_PASSWORD = Read-Host '首次初始化的演示密码，至少 10 位' -MaskInput
-$env:DB_INIT = 'always'
-$env:SPRING_PROFILES_ACTIVE = 'dev'
-$env:FACE_MODE = 'mock'
-mvn -f dev/pom.xml clean package
-java "-Duser.timezone=UTC" -jar dev/target/attendance-1.0.0.jar
+不使用脚本时，先用 `docker compose -f deployments/docker-compose.yml --env-file deployments/.env up -d --wait` 启动中间件，再执行：
 
-npm.cmd --prefix dev/frontend ci
-npm.cmd --prefix dev/frontend run dev
+```powershell
+mvn -f pom.xml clean package -DskipTests
+java -Duser.timezone=UTC -jar target/attendance-1.0.0.jar
+
+npm.cmd --prefix frontend ci
+npm.cmd --prefix frontend run dev
 ```
 
 人脸核身默认关闭；启用真实 SDK 与单帧防伪模型见 [EasyAi-Face 部署说明](docs/tech/face-service.md)。
