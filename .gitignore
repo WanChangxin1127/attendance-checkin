@@ -1,6 +1,4 @@
-# 内容与视频素材不入库
-articles/
-videos/
+# 内容与素材不入库（文章、脚本、图片、视频）
 content/
 *.secret
 *.rdb
@@ -13,7 +11,7 @@ content/
 
 # 运行时产物
 node_modules/
-deployments/.run/
+dev/deployments/.run/
 target/
 dist/
 build/

@@ -2,16 +2,16 @@
 Deployment helper for the week-01 attendance system.
 
 Usage:
-  powershell -ExecutionPolicy Bypass -File deployments/deploy.ps1 build
-  powershell -ExecutionPolicy Bypass -File deployments/deploy.ps1 start
-  powershell -ExecutionPolicy Bypass -File deployments/deploy.ps1 verify
-  powershell -ExecutionPolicy Bypass -File deployments/deploy.ps1 status
-  powershell -ExecutionPolicy Bypass -File deployments/deploy.ps1 stop
-  powershell -ExecutionPolicy Bypass -File deployments/deploy.ps1 restart
+  powershell -ExecutionPolicy Bypass -File dev/deployments/deploy.ps1 build
+  powershell -ExecutionPolicy Bypass -File dev/deployments/deploy.ps1 start
+  powershell -ExecutionPolicy Bypass -File dev/deployments/deploy.ps1 verify
+  powershell -ExecutionPolicy Bypass -File dev/deployments/deploy.ps1 status
+  powershell -ExecutionPolicy Bypass -File dev/deployments/deploy.ps1 stop
+  powershell -ExecutionPolicy Bypass -File dev/deployments/deploy.ps1 restart
 
-Settings are read from deployments/.env if present. Existing process
+Settings are read from dev/deployments/.env if present. Existing process
 environment variables take precedence over values in that file.
-Runtime logs and PID files are written to deployments/.run/.
+Runtime logs and PID files are written to dev/deployments/.run/.
 #>
 [CmdletBinding()]
 param(
@@ -24,7 +24,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $script:DeployDir = $PSScriptRoot
-$script:RootDir = Split-Path -Parent $script:DeployDir
+$script:RootDir = Split-Path -Parent (Split-Path -Parent $script:DeployDir)
 $script:RunDir = Join-Path $script:DeployDir '.run'
 
 function Write-Step {
@@ -78,7 +78,7 @@ function Get-RequiredSetting {
     param([string]$Name)
     $value = [Environment]::GetEnvironmentVariable($Name, 'Process')
     if ([string]::IsNullOrWhiteSpace($value)) {
-        throw "Missing required setting: $Name (set it in deployments/.env or the shell)"
+        throw "Missing required setting: $Name (set it in dev/deployments/.env or the shell)"
     }
     return $value
 }
@@ -160,15 +160,29 @@ function Get-HttpStatus {
     }
 }
 
+function Convert-ResponseContentToString {
+    param($Content)
+    if ($null -eq $Content) { return '' }
+    if ($Content -is [byte[]]) { return [System.Text.Encoding]::UTF8.GetString($Content) }
+    return [string]$Content
+}
+
 function Get-FaceHealth {
     param([int]$Port)
     $curl = Get-Command curl.exe -ErrorAction SilentlyContinue
     if ($null -eq $curl) { return $null }
-    $ca = Get-Setting 'FACE_CA'
-    $tlsArgs = @()
-    if ($ca) { $tlsArgs = @('--cacert', $ca) }
-    $output = & $curl.Source @tlsArgs -fs --max-time 3 "https://127.0.0.1:$Port/health" 2>$null
-    if ($LASTEXITCODE -ne 0 -or $output -notmatch '"matcher"\s*:\s*"EasyAi-Face"') { return $null }
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $ca = Get-Setting 'FACE_CA'
+        $tlsArgs = @()
+        if ($ca) { $tlsArgs = @('--cacert', $ca) }
+        $output = & $curl.Source @tlsArgs -fs --max-time 3 "https://127.0.0.1:$Port/health" 2>$null
+        $exitCode = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $previous
+    }
+    if ($exitCode -ne 0 -or $output -notmatch '"matcher"\s*:\s*"EasyAi-Face"') { return $null }
     return (($output | Out-String).Trim())
 }
 
@@ -217,7 +231,7 @@ function Start-FaceService {
     Save-Pid 'face' $proc.Id
     $deadline = (Get-Date).AddSeconds([int](Get-Setting 'FACE_WAIT_SECONDS' '120'))
     while ((Get-Date) -lt $deadline) {
-        if ($proc.HasExited) { throw 'Face service exited early. See deployments/.run/face.err.log' }
+        if ($proc.HasExited) { throw 'Face service exited early. See dev/deployments/.run/face.err.log' }
         $health = Get-FaceHealth -Port $facePort
         if (-not [string]::IsNullOrWhiteSpace($health)) {
             Write-Step 'Face service is healthy'
@@ -248,10 +262,11 @@ function Start-Backend {
     $healthUrl = "http://127.0.0.1:$backendPort/actuator/health"
     $deadline = (Get-Date).AddSeconds([int](Get-Setting 'BACKEND_WAIT_SECONDS' '90'))
     while ((Get-Date) -lt $deadline) {
-        if ($proc.HasExited) { throw "Backend exited early with code $($proc.ExitCode). See deployments/.run/backend.err.log" }
+        if ($proc.HasExited) { throw "Backend exited early with code $($proc.ExitCode). See dev/deployments/.run/backend.err.log" }
         try {
             $response = Invoke-WebRequest -Uri $healthUrl -UseBasicParsing -TimeoutSec 2 -Method Get
-            if ($response.StatusCode -eq 200 -and $response.Content -match '"status"\s*:\s*"UP"') {
+            $body = Convert-ResponseContentToString $response.Content
+            if ($response.StatusCode -eq 200 -and $body -match '"status"\s*:\s*"UP"') {
                 Write-Step 'Backend is healthy'
                 return
             }
@@ -293,7 +308,7 @@ function Start-Frontend {
     $url = "http://${probeHost}:${frontendPort}/"
     $deadline = (Get-Date).AddSeconds([int](Get-Setting 'FRONTEND_WAIT_SECONDS' '30'))
     while ((Get-Date) -lt $deadline) {
-        if ($proc.HasExited) { throw 'Frontend exited early. See deployments/.run/frontend.err.log' }
+        if ($proc.HasExited) { throw 'Frontend exited early. See dev/deployments/.run/frontend.err.log' }
         if ((Get-HttpStatus -Url $url) -eq 200) {
             Write-Step "Frontend is ready: $url"
             return
@@ -406,18 +421,22 @@ function Test-Redis {
     if ($null -eq $cli) { $cli = Get-Command redis-cli -ErrorAction SilentlyContinue }
     if ($null -eq $cli) { return $true }
     $oldAuth = [Environment]::GetEnvironmentVariable('REDISCLI_AUTH', 'Process')
+    $previous = $ErrorActionPreference
     try {
         if ([string]::IsNullOrEmpty($Password)) {
             [Environment]::SetEnvironmentVariable('REDISCLI_AUTH', $null, 'Process')
         } else {
             [Environment]::SetEnvironmentVariable('REDISCLI_AUTH', $Password, 'Process')
         }
+        $ErrorActionPreference = 'Continue'
         $output = & $cli.Source -h $RedisHost -p $Port ping 2>$null
-        if ($LASTEXITCODE -ne 0) { return $false }
+        $exitCode = $LASTEXITCODE
+        if ($exitCode -ne 0) { return $false }
         return (($output | Out-String).ToUpperInvariant().Contains('PONG'))
     } catch {
         return $false
     } finally {
+        $ErrorActionPreference = $previous
         [Environment]::SetEnvironmentVariable('REDISCLI_AUTH', $oldAuth, 'Process')
     }
 }
@@ -440,7 +459,8 @@ function Invoke-Verify {
     $backendOk = $false
     try {
         $response = Invoke-WebRequest -Uri "http://127.0.0.1:$backendPort/actuator/health" -UseBasicParsing -TimeoutSec 3 -Method Get
-        $backendOk = ($response.StatusCode -eq 200 -and $response.Content -match '"status"\s*:\s*"UP"')
+        $body = Convert-ResponseContentToString $response.Content
+        $backendOk = ($response.StatusCode -eq 200 -and $body -match '"status"\s*:\s*"UP"')
     } catch {
         $backendOk = $false
     }

@@ -28,9 +28,9 @@ Remove-Item Env:FACE_FIXTURES_OUT
 
 ## 证书、启动和回滚
 
-1. 准备含 IP SAN 127.0.0.1 的 PKCS12 服务证书，路径和口令分别注入 `FACE_PFX`、`FACE_PFX_PASSWORD`。为健康检查和 Node 测试设置签发方 PEM 路径 `FACE_CA`。后端 JVM 使用独立信任库，见[部署模板](../../../deployments/.env.example)。密钥与档案均放在仓库外，禁止关闭 TLS 校验。
+1. 准备含 IP SAN 127.0.0.1 的 PKCS12 服务证书，路径和口令分别注入 `FACE_PFX`、`FACE_PFX_PASSWORD`。为健康检查和 Node 测试设置签发方 PEM 路径 `FACE_CA`。后端 JVM 使用独立信任库，见[部署模板](../../deployments/.env.example)。密钥与档案均放在仓库外，禁止关闭 TLS 校验。
 2. 服务和后端共享随机 `FACE_SECRET`（至少 32 字符）。后端配置 `FACE_MODE=sdk`、`FACE_URL=https://127.0.0.1:19445/face`。修改 `FACE_PORT` 时同步修改 URL。服务端仅需读取 `PHOTO_STORE/<员工数字 ID>/<photoRef>.img`。禁止链接、用户写入及公开托管。
-3. 按[部署脚本说明](../../../deployments/README.md)先构建再启动。单独调试可执行 `java -Xmx512m -jar dev/src/face/target/attendance-face.jar`，重新打包前停止该实例。健康检查 `GET /health` 应返回 `{"matcher":"EasyAi-Face"}`。
+3. 按[部署脚本说明](../../deployments/README.md)先构建再启动。单独调试可执行 `java -Xmx512m -jar dev/src/face/target/attendance-face.jar`，重新打包前停止该实例。健康检查 `GET /health` 应返回 `{"matcher":"EasyAi-Face"}`。
 4. 在继承相同配置的终端执行 `node dev/test/face/https.cjs`。验证 Spring 客户端时，指定本机合成测试目录和受信任的测试证书，设置 `$env:FACE_INTEGRATION='synthetic'`，运行 `mvn -f dev/pom.xml -Dtest=FaceIntegrationTest test`。仅在隔离环境启用这些测试。
 5. 员工单独授权当前照片后再选择人脸打卡。撤回或换照后必须重新授权。回滚时将 `FACE_MODE` 设为 `disabled`，重启后端并停止核身实例，仍需独立校验 GPS 或可信 WiFi。
 
