@@ -12,9 +12,11 @@ import com.wanchangxin.attendance.infrastructure.persistence.Store;
 import java.time.*;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.*;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.annotation.*;
@@ -29,6 +31,19 @@ public class Punches {
   private final TransactionTemplate tx;
   private final StringRedisTemplate redis;
   private final ApplicationEventPublisher events;
+
+  // 仅保存短期重试标识，不保留照片。二次提交仍需验证本人授权和围栏。
+  private record FallbackKey(long employeeId, PunchDirection direction) {}
+
+  private record Fallback(String id, LocalDate day, long consent, Instant expires) {}
+
+  private final Map<FallbackKey, Fallback> fallbacks = new ConcurrentHashMap<>();
+
+  @Scheduled(fixedDelay = 60000)
+  void expireFallbacks() {
+    Instant now = clock.instant();
+    fallbacks.values().removeIf(f -> !f.expires().isAfter(now));
+  }
 
   /**
    * 初始化打卡服务
@@ -141,8 +156,7 @@ public class Punches {
     // 锁定员工后再读原卡，数据库唯一方向约束独立于缓存
     var employee =
         db.first(
-            "select photo_ref,photo_version from org_employee where id=? and status='ACTIVE' for"
-                + " update",
+            "select photo_version from org_employee where id=? and status='ACTIVE' for" + " update",
             emp);
     require(!employee.isEmpty(), 403, 2001);
     var s = calendar.find(emp, day);
@@ -191,36 +205,57 @@ public class Punches {
     String actual = method, ssid = null;
     Double score = null;
     if (method.equals("FACE")) {
-      require(
-          employee.get("photo_ref") != null
-              && !db.first(
-                      "select id from org_face_consent where employee_id=? and photo_version=? and"
-                          + " revoked_at is null",
-                      emp,
-                      employee.get("photo_version"))
-                  .isEmpty(),
-          403,
-          4009);
-      score =
-          verifier.face(emp, text(employee, "photo_ref"), Objects.toString(p.get("capture"), ""));
+      var authorized =
+          db.first(
+              "select c.id,e.photo_ref from org_face_consent c join org_employee e on"
+                  + " e.id=c.employee_id and e.photo_version=c.photo_version where c.employee_id=?"
+                  + " and c.revoked_at is null and e.photo_ref is not null for update",
+              emp);
+      require(!authorized.isEmpty(), 403, 4009);
+      var key = new FallbackKey(emp, dir);
+      long consent = id(authorized, "id");
+      if (p.containsKey("fallbackId")) {
+        var f = fallbacks.get(key);
+        valid(
+            f != null
+                && f.id().equals(text(p, "fallbackId"))
+                && f.day().equals(day)
+                && f.consent() == consent
+                && f.expires().isAfter(now)
+                && p.containsKey("lat")
+                && p.containsKey("lng")
+                && !p.containsKey("wifiProof"));
+        fallbacks.remove(key, f);
+      } else {
+        fallbacks.remove(key);
+        score =
+            verifier.face(
+                emp, text(authorized, "photo_ref"), Objects.toString(p.get("capture"), ""));
+      }
       if (score == null) {
         actual = p.containsKey("wifiProof") ? "WIFI" : "GPS";
         LoggerFactory.getLogger(getClass())
             .warn("Face service fallback employee={} method={}", emp, actual);
-        require(p.containsKey("lat") || p.containsKey("wifiProof"), 422, 4010);
-      } else require(score >= decimal(g, "face_score_threshold") && score <= 1, 403, 4003);
+        if (!p.containsKey("lat") && !p.containsKey("wifiProof")) {
+          var fallback =
+              new Fallback(UUID.randomUUID().toString(), day, consent, now.plusSeconds(120));
+          fallbacks.put(key, fallback);
+          throw new Problem(422, 4010, Map.of("fallbackId", fallback.id()));
+        }
+      } else {
+        require(score >= 0 && score <= 1, 403, 4003);
+        if (score < decimal(g, "face_score_threshold"))
+          throw new Problem(403, 4003, Map.of("reason", "LOW_SCORE"));
+      }
     }
     if (actual.equals("WIFI")) ssid = verifier.wifi(Objects.toString(p.get("wifiProof"), ""), emp);
     if (actual.equals("GPS")) {
       double lat = decimal(p, "lat"), lng = decimal(p, "lng");
       valid(Math.abs(lat) <= 90 && Math.abs(lng) <= 180);
       var office = org.fence();
-      require(
-          new Geofence(
-                  decimal(office, "lat"), decimal(office, "lng"), num(g, "geofence_radius_meters"))
-              .contains(lat, lng),
-          403,
-          4002);
+      if (!new Geofence(
+              decimal(office, "lat"), decimal(office, "lng"), num(g, "geofence_radius_meters"))
+          .contains(lat, lng)) throw new Problem(403, 4002, Map.of("status", "REJECTED"));
     }
     String state = method.equals(actual) ? "VALID" : "DEGRADED";
     long key =

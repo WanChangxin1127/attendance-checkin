@@ -1,0 +1,120 @@
+const { chromium } = require('playwright-core')
+module.exports = async ({
+  eq,
+  assert,
+  at,
+  batch,
+  base,
+  pass,
+  login,
+  today,
+  faceCalls,
+  one,
+  date,
+}) => {
+  const browser = await chromium.launch({
+    executablePath:
+      process.env.N6_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+    headless: true,
+  })
+  try {
+    await batch([1, 4, 5, 6], [23, 24])
+    await at(23)
+    const page = await browser.newPage({
+      viewport: { width: 1360, height: 850 },
+      timezoneId: 'Asia/Shanghai',
+      geolocation: { latitude: 31.2304, longitude: 121.4737 },
+    })
+    page.setDefaultTimeout(6500)
+    const ctx = page.context()
+    await ctx.grantPermissions([], { origin: base })
+    await page.route('**/*', (route) => {
+      const { origin, pathname } = new URL(route.request().url())
+      if (origin !== base) return route.abort()
+      if (pathname.startsWith('/api/')) return route.continue()
+      if (pathname === '/') return route.fulfill({ path: 'frontend/dist/index.html' })
+      if (/^\/assets\/[\w.-]+$/.test(pathname))
+        return route.fulfill({ path: 'frontend/dist' + pathname })
+      return route.abort()
+    })
+    await page.goto(base)
+    const button = (name) => page.getByRole('button', { name, exact: true })
+    for (const [who, n] of [
+      ['manager', 7],
+      ['hr', 9],
+      ['admin', 10],
+      ['employee', 6],
+    ]) {
+      await page.locator('input[autocomplete=username]').fill(who)
+      await page.locator('input[autocomplete=current-password]').fill(process.env.DEMO_PASSWORD)
+      await page.locator('form button.primary').click()
+      await button('上班打卡').waitFor()
+      eq(await page.locator('h1').innerText(), '今日打卡')
+      eq(await page.locator('nav button').count(), n)
+      if (who !== 'employee') await button('退出登录').click()
+    }
+    pass('TC-ID-01')
+    await page.setViewportSize({ width: 390, height: 844 })
+    const slots = page.locator('.slot')
+    assert.match(await slots.nth(0).innerText(), /09:00[\s\S]*迟到宽限 10 分钟/)
+    assert.match(await slots.nth(1).innerText(), /18:00[\s\S]*早退阈值 10 分钟/)
+    await button('公司 WiFi').click()
+    await button('上班打卡').click()
+    await button('使用 GPS').click()
+    await page.getByText(/未取得定位/).waitFor()
+    await ctx.grantPermissions(['geolocation'], { origin: base })
+    await button('上班打卡').click()
+    await slots
+      .first()
+      .getByText(/已打卡 09:00/)
+      .waitFor()
+    pass('TC-CHK-10')
+    await at(23, '17:45')
+    await button('下班打卡').click()
+    await page.getByText(/还有 15 分钟.*本次将记为早退/).waitFor()
+    await button('取消').click()
+    await button('下班打卡').click()
+    await button('确认下班').click()
+    await slots
+      .last()
+      .getByText(/已打卡 17:45/)
+      .waitFor()
+    await page.reload()
+    await slots
+      .first()
+      .getByText(/已打卡 09:00/)
+      .waitFor()
+    await slots
+      .last()
+      .getByText(/已打卡 17:45/)
+      .waitFor()
+    eq(await page.evaluate(() => document.body.scrollWidth <= innerWidth), true)
+    pass('TC-CHK-13')
+    await at(24)
+    await page.reload()
+    const before = faceCalls()
+    await button('人脸核身').click()
+    await page
+      .locator('input[type=file]')
+      .setInputFiles({ name: 'test.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('slow') })
+    await button('上班打卡').click()
+    await button('使用 GPS').click()
+    await slots
+      .first()
+      .getByText(/已打卡 09:00/)
+      .waitFor()
+    eq(faceCalls(), before + 1)
+    eq(
+      await one(
+        'select requested_type,check_type,status from chk_attendance_record where work_date=? and employee_id=1',
+        date(24),
+      ),
+      { requested_type: 'FACE', check_type: 'GPS', status: 'DEGRADED' },
+    )
+    await at(23, '17:45')
+  } finally {
+    await browser.close()
+  }
+  for (const who of ['employee', 'manager', 'hr', 'admin']) await login(who)
+  eq((await today()).records.length, 2)
+}

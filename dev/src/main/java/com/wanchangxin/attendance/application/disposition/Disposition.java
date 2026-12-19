@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.*;
 import com.wanchangxin.attendance.application.checkin.PunchSaved;
 import com.wanchangxin.attendance.application.organization.Directory;
 import com.wanchangxin.attendance.application.scheduling.CalendarService;
+import com.wanchangxin.attendance.application.scheduling.ScheduleChanged;
 import com.wanchangxin.attendance.domain.shared.*;
 import com.wanchangxin.attendance.infrastructure.acl.Verification;
 import com.wanchangxin.attendance.infrastructure.persistence.Store;
@@ -31,6 +32,7 @@ public class Disposition {
 
   /**
    * 初始化异常处置服务
+   *
    * @param db 持久化服务
    * @param clock 业务时钟
    * @param org 组织服务
@@ -57,6 +59,11 @@ public class Disposition {
   @TransactionalEventListener
   void punched(PunchSaved event) {
     refresh(event.employeeId(), event.workDate());
+  }
+
+  @TransactionalEventListener
+  void rescheduled(ScheduleChanged event) {
+    if (!event.workDate().isAfter(today(clock))) refresh(event.employeeId(), event.workDate());
   }
 
   private void refresh(long emp, LocalDate date) {
@@ -262,6 +269,7 @@ public class Disposition {
 
   /**
    * 按当前权限查询异常
+   *
    * @param a 当前操作人
    * @param m 月份或参数集合
    * @param dept 部门范围
@@ -287,6 +295,7 @@ public class Disposition {
 
   /**
    * 建立待审批申请
+   *
    * @param a 当前操作人
    * @param p 业务参数
    */
@@ -339,6 +348,7 @@ public class Disposition {
 
   /**
    * 查询可见申请
+   *
    * @param a 当前操作人
    */
   public Object requests(Actor a) {
@@ -351,6 +361,7 @@ public class Disposition {
 
   /**
    * 校验审批范围并处理申请
+   *
    * @param a 当前操作人
    * @param key 目标标识
    * @param ok 判断结果
@@ -388,6 +399,7 @@ public class Disposition {
 
   /**
    * 豁免未处理异常并标记月报刷新
+   *
    * @param a 当前操作人
    * @param key 目标标识
    */
@@ -415,6 +427,7 @@ public class Disposition {
 
   /**
    * 分页查询本人站内消息
+   *
    * @param a 当前操作人
    * @param page 页码
    * @param size 每页条数
@@ -431,6 +444,7 @@ public class Disposition {
 
   /**
    * 将本人消息标记已读
+   *
    * @param a 当前操作人
    * @param key 目标标识
    */

@@ -15,7 +15,8 @@
 | 阶段 3 · 领域建模 | 未开始 | `domain/00-context-map.md`、`domain/<上下文>-context.md` |
 | 阶段 4 · 任务分解 | 未开始 | `tasks/01-task-breakdown.md`、`tasks/02-traceability.md` |
 | N5 · 编码实现 | 已完成 | [编码与自测](05_编码与自测.md)，前后端、SQL、Postman 集合与冒烟脚本 |
-| N6–N14 | 未开始 | — |
+| N6 · 测试执行 | 真实 ArcFace 冒烟待执行 | [测试报告](06_测试报告.md) · [Newman 结果](../test/n6/newman-results.json) |
+| N7–N14 | 未开始 | — |
 
 ## 文档索引
 

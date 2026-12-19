@@ -9,6 +9,7 @@ import com.wanchangxin.attendance.infrastructure.persistence.ReadCache;
 import com.wanchangxin.attendance.infrastructure.persistence.Store;
 import java.time.*;
 import java.util.*;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.*;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -19,23 +20,29 @@ public class CalendarService {
   private final Clock clock;
   private final ObjectMapper json;
   private final ReadCache cache;
+  private final ApplicationEventPublisher events;
 
   /**
    * 初始化排班服务
+   *
    * @param db 持久化服务
    * @param clock 业务时钟
    * @param json 数据序列化服务
    * @param cache 读取缓存
+   * @param events 排班变更事件发布器
    */
-  public CalendarService(Store db, Clock clock, ObjectMapper json, ReadCache cache) {
+  public CalendarService(
+      Store db, Clock clock, ObjectMapper json, ReadCache cache, ApplicationEventPublisher events) {
     this.db = db;
     this.clock = clock;
     this.json = json;
     this.cache = cache;
+    this.events = events;
   }
 
   /**
    * 从快照恢复班次
+   *
    * @param raw 原始输入
    */
   public Shift parse(String raw) {
@@ -48,6 +55,7 @@ public class CalendarService {
 
   /**
    * 编码持久化数据
+   *
    * @param value 待处理数据
    */
   public String encode(Object value) {
@@ -77,6 +85,7 @@ public class CalendarService {
 
   /**
    * 获得指定班次日期的排班快照
+   *
    * @param emp 员工标识
    * @param d 班次日期
    */
@@ -102,6 +111,7 @@ public class CalendarService {
 
   /**
    * 解析包含跨夜班次的当前日期
+   *
    * @param emp 员工标识
    */
   public LocalDate active(long emp) {
@@ -112,13 +122,35 @@ public class CalendarService {
                 + " status='ACTIVE'",
             emp,
             d.minusDays(1));
-    if (!prev.isEmpty() && !instant(prev.get("end_at_utc")).isBefore(clock.instant()))
-      return d.minusDays(1);
+    if (prev.isEmpty()) return d;
+    Instant end = instant(prev.get("end_at_utc"));
+    Instant now = clock.instant();
+    if (!end.isBefore(now)) return d.minusDays(1);
+    // 夜班结束后仍可在缺卡窗口内签退。当日另有排班时保留原来的当日优先规则。
+    if (end.atZone(ZONE).toLocalDate().equals(d)
+        && !db.first(
+                """
+select s.id from sched_schedule s join org_employee e on e.id=s.employee_id
+join disp_attendance_group g on g.id=coalesce(e.attendance_group_id,
+  (select id from disp_attendance_group where is_default=1))
+left join disp_daily_statistics ds on ds.employee_id=s.employee_id and ds.work_date=s.work_date
+where s.employee_id=? and s.work_date=? and s.status='ACTIVE'
+and timestampadd(minute,coalesce(cast(json_unquote(json_extract(ds.rule_snapshot,
+  '$.missing_punch_window_min')) as signed),g.missing_punch_window_min),s.end_at_utc)>?
+and not exists(select 1 from sched_schedule t where t.employee_id=s.employee_id
+  and t.work_date=? and t.status='ACTIVE')
+""",
+                emp,
+                d.minusDays(1),
+                java.sql.Timestamp.from(now),
+                d)
+            .isEmpty()) return d.minusDays(1);
     return d;
   }
 
   /**
    * 保存班次并更新未来排班
+   *
    * @param a 当前操作人
    * @param shift 班次信息
    * @param shiftId 模板标识
@@ -196,6 +228,7 @@ public class CalendarService {
 
   /**
    * 按员工和日期批量排班
+   *
    * @param a 当前操作人
    * @param employees 员工列表
    * @param days 班次日期列表
@@ -232,6 +265,7 @@ public class CalendarService {
 
   /**
    * 查询权限范围内的月历
+   *
    * @param a 当前操作人
    * @param m 月份或参数集合
    */
@@ -246,15 +280,14 @@ public class CalendarService {
         m.plusMonths(1).atDay(1));
   }
 
-  /**
-   * 查询班次模板
-   */
+  /** 查询班次模板 */
   public Object templates() {
     return db.rows("select * from sched_shift_template order by id");
   }
 
   /**
    * 查询本人可申请的指定目标
+   *
    * @param a 当前操作人
    * @param date 目标日期
    */
@@ -269,6 +302,7 @@ public class CalendarService {
 
   /**
    * 指定或撤销可调班次
+   *
    * @param a 当前操作人
    * @param p 业务参数
    */
@@ -319,6 +353,7 @@ public class CalendarService {
 
   /**
    * 建立待审批申请
+   *
    * @param a 当前操作人
    * @param p 业务参数
    */
@@ -347,6 +382,7 @@ public class CalendarService {
 
   /**
    * 查询可见申请
+   *
    * @param a 当前操作人
    */
   public Object requests(Actor a) {
@@ -359,6 +395,7 @@ public class CalendarService {
 
   /**
    * 校验审批范围并处理申请
+   *
    * @param a 当前操作人
    * @param request 请求或申请标识
    * @param approved 审批结果
@@ -387,6 +424,7 @@ public class CalendarService {
           409,
           3003);
       assign(a, emp, d, target, template(target), "SWAP");
+      events.publishEvent(new ScheduleChanged(emp, d));
     }
     db.update(
         "update sched_shift_swap_request set approver_id=?,status=? where id=?",

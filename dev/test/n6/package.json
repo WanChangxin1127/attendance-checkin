@@ -1,0 +1,12 @@
+{
+  "name": "attendance-acceptance",
+  "version": "1.0.0",
+  "private": true,
+  "devDependencies": {
+    "adm-zip": "0.6.1",
+    "ajv": "8.20.0",
+    "mysql2": "3.27.0",
+    "newman": "6.2.3",
+    "playwright-core": "1.66.1"
+  }
+}

@@ -38,19 +38,26 @@ export function usePunch() {
       hint.value = e instanceof Error ? e.message : '加载失败'
     }
   }
-  async function submit(direction: string, confirmed = false, mode = method.value) {
+  async function submit(
+    direction: string,
+    confirmed = false,
+    mode = method.value,
+    fallbackId?: string,
+  ) {
     let payload: Row = {
       direction,
       workDate: today.value?.workDate,
       checkType: mode,
       earlyOutConfirmed: confirmed,
     }
-    if (mode === 'GPS') payload = { ...payload, ...(await locate()) }
-    if (mode === 'FACE') payload.capture = capture.value
+    if (mode === 'GPS' || fallbackId) payload = { ...payload, ...(await locate()) }
+    if (fallbackId) payload.fallbackId = fallbackId
+    else if (mode === 'FACE') payload.capture = capture.value
     // 企业终端可注入一次性凭据，服务端仍需独立验证
     if (mode === 'WIFI') {
-      const bridge = (window as Window & { attendanceNetwork?: { getProof: () => Promise<string> } })
-        .attendanceNetwork
+      const bridge = (
+        window as Window & { attendanceNetwork?: { getProof: () => Promise<string> } }
+      ).attendanceNetwork
       if (bridge)
         try {
           payload.wifiProof = await bridge.getProof()
@@ -60,7 +67,9 @@ export function usePunch() {
     }
     try {
       const result = await api('/attendance/check-in', payload)
-      ElMessage.success((direction === 'IN' ? '上班' : '下班') + '打卡成功 · ' + time(result.checkTime))
+      ElMessage.success(
+        (direction === 'IN' ? '上班' : '下班') + '打卡成功 · ' + time(result.checkTime),
+      )
       await load()
     } catch (e) {
       if (!(e instanceof Failure)) throw e
@@ -84,16 +93,18 @@ export function usePunch() {
           '确认提前下班？',
           { confirmButtonText: '确认下班', cancelButtonText: '取消' },
         )
-        await submit(direction, true, mode)
+        await submit(direction, true, mode, fallbackId)
         return
       }
       if ([4007, 4010].includes(e.code)) {
+        capture.value = ''
         await ElMessageBox.confirm(e.message, '切换打卡方式', {
           confirmButtonText: '使用 GPS',
           cancelButtonText: '取消',
         })
         method.value = 'GPS'
-        await submit(direction, confirmed, 'GPS')
+        const retry = e.code === 4010 ? e.data.fallbackId : undefined
+        await submit(direction, confirmed, retry ? 'FACE' : 'GPS', retry)
         return
       }
       throw e

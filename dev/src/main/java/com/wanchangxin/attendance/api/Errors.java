@@ -21,6 +21,7 @@ class Errors {
   @ExceptionHandler(Problem.class)
   ResponseEntity<?> handle(Problem e) {
     String k = String.valueOf(e.code);
+    if (e.code == 4003 && "LOW_SCORE".equals(e.data.get("reason"))) k += ".lowScore";
     return ResponseEntity.status(e.status)
         .body(
             Map.of(
