@@ -24,6 +24,8 @@ internal sealed class Punches(Store db, Schedule schedule, Organization org, Clo
                 """, new { emp, day })
         };
     }
+    internal static bool InsideFence(double distance, int radius) => distance <= radius;
+
     private async Task<string> ValidateLocationAsync(double lat, double lng, int radius)
     {
         Need(Math.Abs(lat) <= 90 && Math.Abs(lng) <= 180);
@@ -31,7 +33,7 @@ internal sealed class Punches(Store db, Schedule schedule, Organization org, Clo
         const double rad = Math.PI / 180;
         var a = Math.Pow(Math.Sin((lat - r.Number("lat")) * rad / 2), 2) + Math.Cos(lat * rad) * Math.Cos(r.Number("lat") * rad) * Math.Pow(Math.Sin((lng - r.Number("lng")) * rad / 2), 2);
         var office = r.S("office_name");
-        Need(12742000 * Math.Asin(Math.Sqrt(Math.Min(1, a))) <= radius, 403, 4002, new { status = "REJECTED", office, radius });
+        Need(InsideFence(12742000 * Math.Asin(Math.Sqrt(Math.Min(1, a))), radius), 403, 4002, new { status = "REJECTED", office, radius });
         return office;
     }
 
@@ -49,7 +51,7 @@ internal sealed class Punches(Store db, Schedule schedule, Organization org, Clo
         if (p.ContainsKey("fallbackId"))
         {
             bool gps = p.ContainsKey("lat") && p.ContainsKey("lng");
-            Need(fallback.Get<string>(key) == p.Text("fallbackId") && !p.ContainsKey("capture")
+            Need(fallback.Get<(string Id, DateTime Until)>(key) is var ticket && ticket.Until > clock.Now && ticket.Id == p.Text("fallbackId") && !p.ContainsKey("capture")
                 && (gps ^ p.ContainsKey("wifiProof")));
             fallback.Remove(key);
             return (null, null);
@@ -78,7 +80,7 @@ internal sealed class Punches(Store db, Schedule schedule, Organization org, Clo
             {
                 log.LogWarning("Face fallback required for employee {Employee}", emp);
                 var fallbackId = Guid.NewGuid().ToString("N");
-                fallback.Set(key, fallbackId, TimeSpan.FromMinutes(2));
+                fallback.Set(key, (fallbackId, clock.Now.AddMinutes(2)), TimeSpan.FromMinutes(2));
                 throw new Fault(422, 4010, new { fallbackId });
             }
             Need(score is >= 0 and <= 1, 403, 4003);

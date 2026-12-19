@@ -22,7 +22,16 @@ const face = (file,status) => call('attendance/check-in',{
   direction:process.argv.includes('--fallback')?'OUT':'IN',earlyOutConfirmed:true,checkType:'FACE',photoVersion:1,capture:fixtures.located(readFileSync(join(photos,file))).toString('base64')
 },status)
 const consent = granted=>call('employees/me/face-consent',{photoVersion:1,granted},200,'PUT')
-if (process.argv.includes('--fallback')) {
+if (process.argv.includes('--disabled')) {
+  assert.equal(health.face,'disabled')
+  assert.equal((await call('employees/me/face-consent',null,200,'GET')).photoStatus,'AVAILABLE')
+  assert.equal((await call('attendance/check-in',{direction:'OUT',checkType:'FACE',earlyOutConfirmed:true,photoVersion:1},422)).code,4014)
+  token=(await call('auth/login',{username:'hr',password})).token
+  const employee=(await call('employees',null,200,'GET')).find(e=>e.id===3)
+  const data=await call('employees',{...employee,photoAction:'REPLACE',photoFile:readFileSync(join(photos,'1/demo-sample.img')).toString('base64')})
+  assert.equal(data.photoStatus,'AVAILABLE')
+  console.log('PASS disabled face, legacy read and managed upload')
+} else if (process.argv.includes('--fallback')) {
   assert.equal(health.face,'unavailable')
   await consent(true)
   const failure=await face('capture.jpg',422)

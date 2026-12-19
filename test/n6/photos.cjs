@@ -62,6 +62,19 @@ module.exports = async ({
   await consent(1, true)
   await save({ photoVersion: 1, phone: '555' })
   eq((await status()).granted, true)
+  // 临时占用员工目录名，模拟存储写入失败，仅限测试脚本创建的隔离卷
+  const folder = path.join(process.env.MANAGED_PHOTO_STORE, '2')
+  assert.match(folder,/attendance_n6_[a-f0-9]{10}/)
+  fs.renameSync(folder,folder+'.hold')
+  try {
+    fs.writeFileSync(folder, 'occupied')
+    await save({...replace,photoVersion:1,phone:'666'},503,2006)
+  } finally {
+    fs.unlinkSync(folder)
+    fs.renameSync(folder+'.hold',folder)
+  }
+  eq((await status()).granted,true)
+  eq((await one('select phone from org_employee where id=2')).phone,'555')
   const race = await Promise.all(
     [1, 2].map(() =>
       request('hr', 'employees', { ...original, ...replace, photoVersion: 1 }, 'POST', null),
@@ -72,10 +85,19 @@ module.exports = async ({
   eq((await status()).granted, false)
   await get('employee2', 1, 'thumb', 409, 2002)
   await consent(1, true, 409, 2002)
+  const oldKey=(await one('select photo_ref from org_employee where id=2')).photo_ref
+  const oldDir=path.join(folder,oldKey)
+  const hold=path.join(oldDir,'hold')
+  fs.writeFileSync(hold,'cleanup test')
   await consent(2, true)
   await save({ photoVersion: 2, photoAction: 'DELETE' })
   eq((await status()).photoStatus, 'NONE')
   await get('hr', 3, 'preview', 404, 2007)
+  assert(fs.existsSync(oldDir))
+  fs.unlinkSync(hold)
+  fs.utimesSync(oldDir,new Date(0),new Date(0))
+  await at(23,'17:45','photo-clean')
+  assert(!fs.existsSync(oldDir))
   await save({ ...replace, photoVersion: 3 })
   eq((await status()).granted, false)
   const key = (await one('select photo_ref from org_employee where id=2')).photo_ref
@@ -97,6 +119,8 @@ module.exports = async ({
   })
   const face = (body, ...rest) => send('employee2', 'IN', body, ...rest)
   const before = faceCalls()
+  await face(capture(Buffer.alloc(2000001)),413,2005)
+  await face(capture(located(undefined,31.2304+201/111195,121.4737),{lat:gps.lat,lng:gps.lng}),403,4002)
   await face(capture(raw, { photoVersion: 2 }), 403, 4009)
   await face({ ...gps, ...capture(sample()) }, 422, 4011)
   await face(capture(Buffer.from('bad')), 422, 4013)
@@ -110,7 +134,7 @@ module.exports = async ({
   await face({ ...gps, ...capture(located(undefined, -31.2304, -121.4737)) }, 403, 4002)
   eq(faceCalls(), before)
   setFace('0.8499')
-  await face(capture(), 403, 4003)
+  await face(capture(located(undefined,31.2304+199/111195,121.4737)), 403, 4003)
   setFace('0.8501')
   const pair = await Promise.all(
     Array.from({ length: 10 }, () =>
@@ -139,6 +163,13 @@ module.exports = async ({
   await face(retry, 400, 9001)
   const next = await face(capture(), 422, 4010)
   const token = { ...retry, fallbackId: next.data.fallbackId }
+  await face({...token,wifiProof:'guest'},403,4008)
+  await face(token,400,9001)
+  const expired=await face(capture(),422,4010)
+  await at(days[2],'09:02')
+  await face({...token,fallbackId:expired.data.fallbackId},400,9001)
+  const second=await face(capture(),422,4010)
+  token.fallbackId=second.data.fallbackId
   await consent(4, false)
   await consent(4, true)
   await face(token, 400, 9001)

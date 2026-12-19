@@ -67,6 +67,7 @@ function check(data){
   }
   return '照片中没有 GPS'
 }
+picker.oncancel=()=>{result.textContent='已取消拍摄'}
 picker.onchange=async()=>{
   const file=picker.files[0]
   picker.value=''

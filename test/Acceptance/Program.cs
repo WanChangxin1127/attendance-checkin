@@ -4,6 +4,8 @@ using MySqlConnector;
 using static System.Environment;
 using static Guard;
 
+if (!Punches.InsideFence(200, 200) || Punches.InsideFence(200.00001, 200))
+    throw new InvalidOperationException("Incorrect fence boundary");
 var key = Guid.NewGuid().ToString("N");
 var database = Env("N6_DATABASE");
 var demo = Env("N7_CLOCK") == "local-demo";
@@ -33,6 +35,7 @@ else app.MapPost("/n6", async (HttpContext ctx, MySqlConnection conn, Store db, 
     if (ctx.Request.Headers["X-Run"] != key) return Results.Unauthorized();
     clock.At = DateTime.Parse(at, System.Globalization.CultureInfo.InvariantCulture).Utc();
     await conn.OpenAsync(ct);
+    if (job == "photo-clean") await app.Services.GetRequiredService<PhotoStore>().CleanupAsync(ct);
     if (job is "scan" or "due") await d.ScanAsync(job == "due", ct);
     if (job == "close")
     {

@@ -59,6 +59,7 @@ async function refresh() {
 }
 onMounted(refresh)
 const camera = ref<HTMLInputElement>()
+const cameraHint = ref('')
 const direction = ref('')
 const preview = ref('')
 const reading = ref(false)
@@ -76,7 +77,12 @@ function changeMethod(value: string) {
   discard()
   method.value = value
 }
+function cancelled() {
+  discard()
+  cameraHint.value = '未拍摄照片。如相机无法打开，请检查相机权限后重试。'
+}
 function shoot(dir: string) {
+  cameraHint.value = ''
   discard()
   direction.value = dir
   camera.value?.click()
@@ -174,8 +180,9 @@ async function submit(dir: string) {
               accept="image/jpeg,image/png"
               capture="user"
               @change="file"
-              @cancel="discard"
+              @cancel="cancelled"
             />
+            <small v-if="cameraHint" role="status">{{ cameraHint }}</small>
             <div v-if="preview" class="row review">
               <img :src="preview" alt="本次打卡照片预览" />
               <button :disabled="busy" @click="shoot(direction)">重拍</button>

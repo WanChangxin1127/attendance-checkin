@@ -107,25 +107,30 @@ internal sealed class PhotoStore(IServiceScopeFactory scopes, ILogger<PhotoStore
         {
             try
             {
-                using var scope = scopes.CreateScope();
-                var conn = scope.ServiceProvider.GetRequiredService<MySqlConnection>();
-                await conn.OpenAsync(stoppingToken);
-                var db = scope.ServiceProvider.GetRequiredService<Store>();
-                foreach (var folder in new DirectoryInfo(root).EnumerateDirectories())
-                {
-                    if (!long.TryParse(folder.Name, out var emp) || folder.Name != emp.ToString() || folder.LinkTarget != null) continue;
-                    foreach (var dir in folder.EnumerateDirectories())
-                    {
-                        if (dir.LinkTarget != null || dir.LastWriteTimeUtc > DateTime.UtcNow.AddHours(-1)) continue;
-                        var key = dir.Name.EndsWith(".tmp") ? dir.Name[..^4] : dir.Name;
-                        if (!Guid.TryParseExact(key, "N", out _)) continue;
-                        var row = await db.OneAsync("select photo_ref from org_employee where id=@emp", new { emp });
-                        if (row.S("photo_ref") != key) Retire(emp, key);
-                    }
-                }
+                await CleanupAsync(stoppingToken);
             }
             catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             { log.LogWarning("Photo cleanup failed: {Reason}", ex.GetType().Name); }
+        }
+    }
+
+    internal async Task CleanupAsync(CancellationToken stoppingToken)
+    {
+        using var scope = scopes.CreateScope();
+        var conn = scope.ServiceProvider.GetRequiredService<MySqlConnection>();
+        await conn.OpenAsync(stoppingToken);
+        var db = scope.ServiceProvider.GetRequiredService<Store>();
+        foreach (var folder in new DirectoryInfo(root).EnumerateDirectories())
+        {
+            if (!long.TryParse(folder.Name, out var emp) || folder.Name != emp.ToString() || folder.LinkTarget != null) continue;
+            foreach (var dir in folder.EnumerateDirectories())
+            {
+                if (dir.LinkTarget != null || dir.LastWriteTimeUtc > DateTime.UtcNow.AddHours(-1)) continue;
+                var key = dir.Name.EndsWith(".tmp") ? dir.Name[..^4] : dir.Name;
+                if (!Guid.TryParseExact(key, "N", out _)) continue;
+                var row = await db.OneAsync("select photo_ref from org_employee where id=@emp", new { emp });
+                if (row.S("photo_ref") != key) Retire(emp, key);
+            }
         }
     }
 }
