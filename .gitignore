@@ -1,0 +1,35 @@
+# 内容与视频素材不入库
+articles/
+videos/
+content/
+*.secret
+*.rdb
+*.tsbuildinfo
+*.jar
+*.class
+*.xlsx
+*.zip
+*.bak
+
+# 运行时产物
+node_modules/
+target/
+dist/
+build/
+*.log
+
+# 本地配置与密钥
+.env
+.env.*
+!.env.example
+application-local.yml
+application-local.yaml
+
+# 编辑器与系统文件
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# 百度网盘同步临时文件
+*.baiduyun.uploading.cfg

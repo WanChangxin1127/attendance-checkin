@@ -1,0 +1,728 @@
+{
+  "info": {
+    "name": "Attendance-Week01",
+    "description": "在独立演示库中按角色分组执行。先在本地环境设置 username 和 password，按所需角色重新登录。修改请求使用独立的测试数据。",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8080"
+    },
+    {
+      "key": "employee_id",
+      "value": "1"
+    },
+    {
+      "key": "group_id",
+      "value": "2"
+    },
+    {
+      "key": "message_id",
+      "value": "1"
+    },
+    {
+      "key": "swap_id",
+      "value": "1"
+    },
+    {
+      "key": "makeup_id",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 身份",
+      "item": [
+        {
+          "name": "登录",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('接口成功', () => pm.expect(pm.response.code).to.be.oneOf([200,201,204]))",
+                  "if(pm.response.code===200) pm.environment.set('token',pm.response.json().token)"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "当前用户",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/auth/me",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('接口成功', () => pm.expect(pm.response.code).to.be.oneOf([200,201,204]))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "本人照片授权",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/api/employees/me/face-consent",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"photoVersion\": 1,\n  \"granted\": true\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('接口成功', () => pm.expect(pm.response.code).to.be.oneOf([200,201,204]))"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 打卡",
+      "item": [
+        {
+          "name": "今日班次",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/attendance/today",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('接口成功', () => pm.expect(pm.response.code).to.be.oneOf([200,201,204]))",
+                  "if(pm.response.code===200){const d=pm.response.json().workDate;pm.environment.set('work_date',d);pm.environment.set('month',d.slice(0,7));pm.environment.set('swap_date',new Date(Date.parse(d)+86400000).toISOString().slice(0,10))}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "上班打卡",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/attendance/check-in",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workDate\": \"{{work_date}}\",\n  \"direction\": \"IN\",\n  \"checkType\": \"GPS\",\n  \"lat\": 31.2304,\n  \"lng\": 121.4737\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('接口成功', () => pm.expect(pm.response.code).to.be.oneOf([200,201,204]))"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 排班",
+      "item": [
+        {
+          "name": "指定调班目标",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/api/schedule/swap-assignments",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workDate\": \"{{swap_date}}\",\n  \"employeeId\": 1,\n  \"toShiftId\": 2,\n  \"enabled\": true\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('接口成功', () => pm.expect(pm.response.code).to.be.oneOf([200,201,204]))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "调班候选",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/schedule/swap-assignments?workDate={{swap_date}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('接口成功', () => pm.expect(pm.response.code).to.be.oneOf([200,201,204]))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "排班日历",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/schedule/calendar?month={{month}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('接口成功', () => pm.expect(pm.response.code).to.be.oneOf([200,201,204]))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "批量排班",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/schedule/batch",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"employeeIds\": [\n    1\n  ],\n  \"workDates\": [\n    \"{{swap_date}}\"\n  ],\n  \"shiftId\": 1\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('接口成功', () => pm.expect(pm.response.code).to.be.oneOf([200,201,204]))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "调班申请",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/schedule/swap",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workDate\": \"{{swap_date}}\",\n  \"assignmentId\": 1,\n  \"toShiftId\": 2,\n  \"reason\": \"演示调班\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('接口成功', () => pm.expect(pm.response.code).to.be.oneOf([200,201,204]))",
+                  "if(pm.response.code===200) pm.environment.set('swap_id',pm.response.json().id)"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "审批调班",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/schedule/swap/{{swap_id}}/approve",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"approved\": true\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('接口成功', () => pm.expect(pm.response.code).to.be.oneOf([200,201,204]))"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 考勤处置",
+      "item": [
+        {
+          "name": "站内消息",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/messages",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('接口成功', () => pm.expect(pm.response.code).to.be.oneOf([200,201,204]))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "标记已读",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/api/messages/{{message_id}}/read",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('接口成功', () => pm.expect(pm.response.code).to.be.oneOf([200,201,204]))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "异常列表",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/attendance/exceptions?month={{month}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('接口成功', () => pm.expect(pm.response.code).to.be.oneOf([200,201,204]))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "补卡申请",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/makeup",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workDate\": \"{{work_date}}\",\n  \"targetTime\": \"09:00\",\n  \"reason\": \"演示补卡\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('接口成功', () => pm.expect(pm.response.code).to.be.oneOf([200,201,204]))",
+                  "if(pm.response.code===200) pm.environment.set('makeup_id',pm.response.json().id)"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "审批补卡",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/makeup/{{makeup_id}}/approve",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"approved\": true,\n  \"comment\": \"已核对\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('接口成功', () => pm.expect(pm.response.code).to.be.oneOf([200,201,204]))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "考勤组",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/settings/attendance-groups",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('接口成功', () => pm.expect(pm.response.code).to.be.oneOf([200,201,204]))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "新增考勤组",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/settings/attendance-groups",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"弹性组\",\n  \"lateGraceMin\": 15,\n  \"earlyLeaveThresholdMin\": 10,\n  \"missingPunchWindowMin\": 120,\n  \"geofenceRadiusMeters\": 200,\n  \"faceScoreThreshold\": 0.85,\n  \"idempotencyWindowMin\": 5,\n  \"isDefault\": false,\n  \"version\": 0\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('接口成功', () => pm.expect(pm.response.code).to.be.oneOf([200,201,204]))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "修改考勤组",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/api/settings/attendance-groups/{{group_id}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"弹性组\",\n  \"lateGraceMin\": 15,\n  \"earlyLeaveThresholdMin\": 10,\n  \"missingPunchWindowMin\": 120,\n  \"geofenceRadiusMeters\": 200,\n  \"faceScoreThreshold\": 0.85,\n  \"idempotencyWindowMin\": 5,\n  \"isDefault\": false,\n  \"version\": 0\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('接口成功', () => pm.expect(pm.response.code).to.be.oneOf([200,201,204]))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "员工换组",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/api/employees/{{employee_id}}/attendance-group",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"groupId\": 2\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('接口成功', () => pm.expect(pm.response.code).to.be.oneOf([200,201,204]))"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 报表",
+      "item": [
+        {
+          "name": "查询月报",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/report/monthly?month={{month}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('接口成功', () => pm.expect(pm.response.code).to.be.oneOf([200,201,204]))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "导出月报",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/report/monthly/export?month={{month}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('接口成功', () => pm.expect(pm.response.code).to.be.oneOf([200,201,204]))"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

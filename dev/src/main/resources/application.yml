@@ -1,0 +1,55 @@
+springdoc:
+  api-docs:
+    enabled: ${OPENAPI_ENABLED:false}
+  swagger-ui:
+    enabled: ${OPENAPI_ENABLED:false}
+server:
+  address: ${BIND_ADDRESS:127.0.0.1}
+  port: ${PORT:8080}
+spring:
+  datasource:
+    url: jdbc:mysql://${DB_HOST:127.0.0.1}:${DB_PORT:3306}/attendance?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&characterEncoding=UTF-8&allowPublicKeyRetrieval=true
+    username: ${DB_USER:attendance}
+    password: ${DB_PASSWORD}
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 400ms
+      connect-timeout: 400ms
+  sql:
+    init:
+      mode: ${DB_INIT:never}
+      schema-locations: classpath:db/schema.sql
+      data-locations: classpath:db/data.sql
+      encoding: UTF-8
+  jackson:
+    time-zone: UTC
+  servlet:
+    multipart:
+      max-file-size: 4MB
+mybatis-plus:
+  global-config:
+    banner: false
+app:
+  timezone: Asia/Shanghai
+  demo-password: ${DEMO_PASSWORD:}
+  scan:
+    cron: "0 0 18 * * ?"
+    due-cron: "0 * * * * ?"
+  report:
+    month-cron: "0 5 0 1 * ?"
+  wifi:
+    trusted-provider: disabled
+    allowlist: ${WIFI_ALLOWLIST:}
+  face:
+    mode: ${FACE_MODE:disabled}
+    url: ${FACE_URL:}
+  photo:
+    store: ${PHOTO_STORE:}
+  message:
+    channel: inbox
+  reminder-url: ${REMINDER_URL:}
+  login-limit: 5
+  lock-minutes: 15
