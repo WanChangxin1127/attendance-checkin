@@ -13,6 +13,7 @@ content/
 
 # 运行时产物
 node_modules/
+deployments/.run/
 target/
 dist/
 build/

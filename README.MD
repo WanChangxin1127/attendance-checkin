@@ -27,7 +27,7 @@ java "-Duser.timezone=UTC" -jar dev/target/attendance-1.0.0.jar
 
 另开终端执行 `npm.cmd --prefix dev/frontend ci` 和 `npm.cmd --prefix dev/frontend run dev`，访问 [个人打卡页](http://127.0.0.1:5173)。员工账号为 `employee`、`employee2`、`employee3`，主管为 `manager`，HR 为 `hr`，系统管理员为 `admin`。所有角色先进入个人打卡页。
 
-首次初始化从环境变量设置演示密码，重复启动不覆盖已有密码。已有数据环境用 `DB_INIT=never`，请勿将演示配置用于生产。默认后端端口为 8080，可通过 `PORT` 和前端的 `API_TARGET` 成对调整。自测和外部服务说明见 [N5 开发记录](dev/docs/05_编码与自测.md)。
+首次初始化从环境变量设置演示密码，重复启动不覆盖已有密码。已有数据环境用 `DB_INIT=never`，请勿将演示配置用于生产。默认后端端口为 8080，可通过 `PORT` 和前端的 `API_TARGET` 成对调整。自测和外部服务说明见 [N5 开发记录](dev/docs/05_编码与自测.md)。脚本化部署（`build` / `start` / `stop` / `verify`）见 [deployments/README.md](deployments/README.md)。
 
 ## 本地人脸核身
 
