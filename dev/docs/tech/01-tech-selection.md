@@ -13,7 +13,7 @@
 | 缓存 | Redis | 排班缓存、幂等 SETNX、配置缓存 | 需处理缓存一致性 | 本地 Caffeine 兜底（仅演示） |
 | 定时任务 | `@Scheduled`（本期）+ XXL-JOB 预留 | 单体演示足够，接口预留分布式 | 单机调度 | 切 XXL-JOB 不改业务代码 |
 | Excel 导出 | EasyExcel 流式写出 | 避免大数据量 OOM | 依赖阿里生态 | POI SXSSF 兜底 |
-| 人脸核身 | 第三方 SDK，经 ACL 接入 | 活体 + 1:1 比对成熟 | 弱光通过率低、有费用 | 失败降级 GPS/WiFi + 审计 |
+| 人脸核身 | 独立活体 + FaceRecognitionDotNet，经 HTTPS 适配 | 本地 1:1 比对 | 需本机防伪与识别模型 | 失败降级 GPS/WiFi + 审计 |
 | 智能提醒 | 混元，经 ACL 接入 | 口语化文案 | 网络依赖 | 本地化模板文案 |
 | 测试 | JUnit5 + Mockito + Spring Boot Test + Postman | 领域单测与接口冒烟兼顾 | — | — |
 

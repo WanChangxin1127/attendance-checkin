@@ -29,6 +29,10 @@ java "-Duser.timezone=UTC" -jar dev/target/attendance-1.0.0.jar
 
 首次初始化从环境变量设置演示密码，重复启动不覆盖已有密码。已有数据环境用 `DB_INIT=never`，请勿将演示配置用于生产。默认后端端口为 8080，可通过 `PORT` 和前端的 `API_TARGET` 成对调整。自测和外部服务说明见 [N5 开发记录](dev/docs/05_编码与自测.md)。
 
+## 本地人脸核身
+
+按 [FaceRecognitionDotNet 部署说明](dev/docs/tech/face-service.md) 启用真实 SDK 和单帧防伪模型。默认示例使用模拟模式。合成样本测试只验证演示流程，不能证明真人活体或生产防作弊效果。
+
 ## 文档入口
 
 - 产品文档：`dev/docs/`
