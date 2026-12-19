@@ -1,7 +1,9 @@
 # 开发说明 · 员工考勤打卡系统
 
+> 本项目仅限非商业用途，商业使用需另行取得授权。详见 [LICENSE](LICENSE)。
+>
 > 一周一系统 · 第 01 周 · 员工考勤打卡系统（`week-01-attendance-checkin`）
-> 本文件面向开发者，说明系统名称、功能范围、技术栈与部署方式。项目简介与许可声明见 [根目录 README](../README.MD)。
+> 本文件面向开发者，说明系统名称、功能范围、技术栈与部署方式。
 
 ## 系统名称
 
@@ -78,6 +80,8 @@ npm.cmd --prefix dev/frontend run dev
 dev/
 ├── README.MD          # 本文件
 ├── README_EN.MD       # 英文版开发说明
+├── LICENSE            # 许可协议：PolyForm NC 1.0.0
+├── .gitignore         # 忽略规则
 ├── docs/              # 产品与流程文档（PRD、计划、报告）
 ├── src/               # 后端源码（含人脸核身服务 src/face）
 ├── test/              # 测试脚本与 Postman 集合

@@ -1,7 +1,9 @@
 # Developer Guide · Employee Attendance Check-in System
 
+> This project is for non-commercial use only. Commercial use requires separate authorization. See [LICENSE](LICENSE).
+>
 > One System a Week · Week 01 · Employee Attendance Check-in System (`week-01-attendance-checkin`)
-> This guide is for developers and covers the system name, features, tech stack and deployment. For the project overview and license, see the [root README](../README.MD).
+> This guide is for developers and covers the system name, features, tech stack and deployment.
 
 ## System Name
 
@@ -78,6 +80,8 @@ Face verification is disabled by default; see the [EasyAi-Face guide](docs/tech/
 dev/
 ├── README.MD          # Chinese developer guide
 ├── README_EN.MD       # This file
+├── LICENSE            # License: PolyForm NC 1.0.0
+├── .gitignore         # Ignore rules
 ├── docs/              # Product and process documents (PRD, plans, reports)
 ├── src/               # Backend source (face verification service under src/face)
 ├── test/              # Test scripts and Postman collection
