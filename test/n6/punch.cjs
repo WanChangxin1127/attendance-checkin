@@ -14,6 +14,7 @@ module.exports = async ({
   errors,
   date,
   faceCalls,
+  setFace,
 }) => {
   const emp = 'employee'
   await at(3)
@@ -61,10 +62,21 @@ module.exports = async ({
   pass('S-09 TC-CHK-07')
   const consent = (photoVersion, granted, ...rest) =>
     put(emp, 'employees/me/face-consent', { granted, photoVersion }, ...rest)
-  const face = (capture, ...rest) => send(emp, 'IN', { checkType: 'FACE', capture }, ...rest)
+  const { located, sample } = require('../face/fixture.cjs')
+  const baseline = faceCalls()
+  let version = 1
+  const face = (value, ...rest) => {
+    setFace(value)
+    return send(
+      emp,
+      'IN',
+      { checkType: 'FACE', photoVersion: version, capture: located().toString('base64') },
+      ...rest,
+    )
+  }
   await at(7)
   await face('0.90', 403, 4009)
-  eq(faceCalls(), 0)
+  eq(faceCalls() - baseline, 0)
   await consent(1, true)
   await face('spoof', 403, 4003)
   assert.match((await face('0.80', 403, 4003)).message, /相似度低于/)
@@ -78,21 +90,35 @@ module.exports = async ({
   await at(8)
   await consent(1, false)
   await face('0.90', 403, 4009)
-  eq(faceCalls(), 3)
+  eq(faceCalls() - baseline, 3)
   await send()
   await at(9)
   await consent(1, true)
-  await put('hr', 'employees/1/photo', { photoRef: 'n6-synthetic-photo' })
+  const employee = (await api('hr', 'employees')).find((e) => e.id === 1)
+  await api('hr', 'employees', {
+    ...employee,
+    photoAction: 'REPLACE',
+    photoFile: sample().toString('base64'),
+  })
+  version = 2
   await consent(1, true, 409, 2002)
   await face('0.90', 403, 4009)
-  eq(faceCalls(), 3)
+  eq(faceCalls() - baseline, 3)
   await consent(2, true)
   eq((await face('0.85')).status, 'VALID')
   pass('S-03 S-05 S-23 TC-ORG-05 TC-ORG-06 TC-CHK-02')
   await at(10)
-  await send(emp, 'IN', { ...gps, checkType: 'FACE', fallbackId: 'invalid' }, 400, 9001)
-  await send(emp, 'IN', { ...fence(201), checkType: 'FACE', capture: 'timeout' }, 403, 4002)
-  const fallback = await send(emp, 'IN', { ...gps, checkType: 'FACE', capture: 'timeout' })
+  const retry = { ...gps, checkType: 'FACE', photoVersion: version }
+  await send(emp, 'IN', { ...retry, fallbackId: 'invalid' }, 400, 9001)
+  await send(
+    emp,
+    'IN',
+    { ...retry, capture: located(undefined, fence(201).lat).toString('base64') },
+    403,
+    4002,
+  )
+  const fault = await face('timeout', 422, 4010)
+  const fallback = await send(emp, 'IN', { ...retry, fallbackId: fault.data.fallbackId })
   eq([fallback.status, fallback.checkType], ['DEGRADED', 'GPS'])
   pass('S-06')
   await at(11)

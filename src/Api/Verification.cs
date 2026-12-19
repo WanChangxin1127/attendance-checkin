@@ -1,5 +1,4 @@
 using System.Net.Http.Headers;
-using System.Text.RegularExpressions;
 
 internal class Verification(IHttpClientFactory http, ILogger<Verification> log, IHostEnvironment environment) : IDisposable
 {
@@ -7,6 +6,7 @@ internal class Verification(IHttpClientFactory http, ILogger<Verification> log, 
     private readonly Lazy<Liveness> live = new(() => new Liveness(Env("FACE_MODELS")));
     private readonly SemaphoreSlim gate = new(1, 1);
     internal bool Mock => Env("FACE_MODE") == "mock" && environment.IsDevelopment();
+    internal virtual bool Enabled => State != "disabled";
     internal string State { get; private set; } = "disabled";
     internal void Warmup()
     {
@@ -15,7 +15,7 @@ internal class Verification(IHttpClientFactory http, ILogger<Verification> log, 
         if (Env("FACE_MODE") != "sdk") throw new InvalidOperationException("Use disabled, sdk, or mock in Development only.");
         try
         {
-            if (!Directory.Exists(Env("PHOTO_STORE")) || !Directory.Exists(Env("FACE_MODELS"))) throw new DirectoryNotFoundException();
+            if (!Directory.Exists(Env("FACE_MODELS"))) throw new DirectoryNotFoundException();
             _ = live.Value;
             _ = matcher.Value;
             State = "ready";
@@ -26,42 +26,30 @@ internal class Verification(IHttpClientFactory http, ILogger<Verification> log, 
             log.LogWarning("Face initialization failed: {Cause}", ex.GetType().Name);
         }
     }
-    internal virtual async Task<double?> FaceAsync(long employee, string photo, string capture, CancellationToken ct)
+    internal virtual async Task<double?> FaceAsync(long employee, byte[] reference, byte[] capture, CancellationToken ct)
     {
         if (Mock) return 0.93;
-        if (State != "ready") return null;
-        Need(capture.Length is > 0 and <= 3000000);
-        Need(Regex.IsMatch(photo, @"\A[A-Za-z0-9_-]{1,100}\z"), 403, 4003);
-        if (!await gate.WaitAsync(0, ct)) return null;
-        // 超时后等待原生调用自行结束再释放输入与信号量，避免并发使用同一实例
-        var task = Task.Run(() => Match(employee, photo, capture));
+        if (State != "ready" || !await gate.WaitAsync(0, ct)) return null;
+        // 超时时调用者先清空自己的缓冲，原生推理持有独立副本直至工作线程退出
+        var known = reference.ToArray();
+        var current = capture.ToArray();
+        var task = Task.Run(() =>
+        {
+            try { return matcher.Value.Score(known, current, live.Value.Passes) ?? -1; }
+            catch (Exception ex)
+            {
+                log.LogWarning("Face verification unavailable: {Cause}", ex.GetType().Name);
+                return (double?)null;
+            }
+            finally
+            {
+                CryptographicOperations.ZeroMemory(known);
+                CryptographicOperations.ZeroMemory(current);
+                gate.Release();
+            }
+        });
         try { return await task.WaitAsync(TimeSpan.FromSeconds(2.5), ct); }
         catch (TimeoutException) { log.LogWarning("Face inference timed out"); return null; }
-    }
-    private double? Match(long employee, string photo, string capture)
-    {
-        byte[]? reference = null, current = null;
-        try
-        {
-            var folder = new DirectoryInfo(Path.Combine(Env("PHOTO_STORE"), employee.ToString()));
-            var file = new FileInfo(Path.Combine(folder.FullName, photo + ".img"));
-            if (!folder.Exists || folder.LinkTarget != null || !file.Exists || file.LinkTarget != null || file.Length is <= 0 or > 2250000) return null;
-            try { current = Convert.FromBase64String(capture); }
-            catch (FormatException) { return -1; }
-            reference = File.ReadAllBytes(file.FullName);
-            return matcher.Value.Score(reference, current, live.Value.Passes) ?? -1;
-        }
-        catch (Exception ex)
-        {
-            log.LogWarning("Face verification unavailable: {Cause}", ex.GetType().Name);
-            return null;
-        }
-        finally
-        {
-            if (current != null) CryptographicOperations.ZeroMemory(current);
-            if (reference != null) CryptographicOperations.ZeroMemory(reference);
-            gate.Release();
-        }
     }
     internal HttpClient Client() => http.CreateClient("verification");
     internal virtual bool AllowProvider(Uri uri) => uri.Scheme == "https";

@@ -723,6 +723,228 @@
           ]
         }
       ]
+    },
+    {
+      "name": "06 员工照片",
+      "item": [
+        {
+          "name": "员工列表",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/employees",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"响应状态符合预期\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "保存员工",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/employees",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": 6,\n  \"empNo\": \"E006\",\n  \"name\": \"系统管理员\",\n  \"departmentId\": 2,\n  \"status\": \"ACTIVE\",\n  \"photoVersion\": 0,\n  \"photoAction\": \"REPLACE\",\n  \"photoFile\": \"{{profile_image}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"响应状态符合预期\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "照片预览",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/employees/6/photo?variant=preview&version=1",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"响应状态符合预期\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "当前照片状态",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/employees/me/face-consent",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"响应状态符合预期\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "旧照片引用已停用",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/api/employees/6/photo",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"photoRef\": \"retired\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"响应状态符合预期\",()=>pm.response.to.have.status(410))"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "07 拍照定位",
+      "item": [
+        {
+          "name": "现场照缺定位",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/attendance/check-in",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"checkType\": \"FACE\",\n  \"direction\": \"OUT\",\n  \"earlyOutConfirmed\": true,\n  \"photoVersion\": 1,\n  \"capture\": \"{{profile_image}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"响应状态符合预期\",()=>pm.response.to.have.status(422))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "现场照定位核身",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/attendance/check-in",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"checkType\": \"FACE\",\n  \"direction\": \"OUT\",\n  \"earlyOutConfirmed\": true,\n  \"photoVersion\": 1,\n  \"capture\": \"{{located_image}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"响应状态符合预期\",()=>pm.response.to.have.status(201))"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

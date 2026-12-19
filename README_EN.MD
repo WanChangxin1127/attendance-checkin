@@ -4,6 +4,8 @@
 >
 > This guide is for developers and covers the system name, features, tech stack and deployment.
 
+> Before upgrading an existing database, follow the [migration and backup steps](docs/04_部署计划.md#从-v12-升级). Face check-in requires a geotagged capture within the office fence and a match against the authorized profile photo. If location metadata is missing, retake the photo or choose another method.
+
 ## System Name
 
 Employee Attendance Check-in System: a demo attendance management system for employees, department supervisors and HR. It covers the full flow: shift configuration → scheduling → check-in → exception evaluation → makeup request approval → monthly report.
@@ -13,7 +15,7 @@ Employee Attendance Check-in System: a demo attendance management system for emp
 | Module | Description |
 | --- | --- |
 | Identity & access | Four roles: employee, department supervisor, HR attendance admin, system admin, with role-based menus and data scope |
-| Organization | Departments, employee profiles, attendance group membership and face-photo consent |
+| Organization | Departments, employee profiles, private photo uploads, previews, replacement, deletion and individual consent |
 | Scheduling | Shift templates (including overnight shifts), schedules, assigned shift swaps and swap request approval |
 | Check-in | Geofence, Wi-Fi and face verification; clock-in and clock-out, idempotency and duplicate check-in hints |
 | Exceptions & makeup | Late, early leave, missing punch and absenteeism evaluation; in-app reminders; makeup requests with supervisor/HR approval and automatic daily recalculation |

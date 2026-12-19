@@ -22,6 +22,8 @@ WORKDIR /app
 COPY --from=build /out/ ./
 COPY --from=web /web/dist/ wwwroot/
 ENV ASPNETCORE_HTTP_PORTS="" PORT=8080 BIND_ADDRESS=0.0.0.0 OPENBLAS_NUM_THREADS=1
+RUN mkdir -p /var/lib/attendance/photos && chown "$APP_UID" /var/lib/attendance/photos && chmod 700 /var/lib/attendance/photos
+ENV MANAGED_PHOTO_STORE=/var/lib/attendance/photos
 USER $APP_UID
 EXPOSE 8080
 ENTRYPOINT ["dotnet","Attendance.Api.dll"]

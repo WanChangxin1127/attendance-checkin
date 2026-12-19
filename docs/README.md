@@ -4,17 +4,19 @@
 
 ## 阶段进度
 
+当前变更为 [v1.3 员工照片与人脸打卡](01_详细需求.md#10-v13-员工照片与人脸打卡)。G1 已于 2026-12-19 确认，N2～N4 计划已完成。v1.3 已完成编码与自测，未标注 v1.3 的阶段沿用历史进度。
+
 | 阶段 | 状态 | 产物 |
 | --- | --- | --- |
 | 阶段 0 · 准备与对齐 | 已完成 | 本文件、`glossary.md`、目录骨架 |
-| N1 / 阶段 1 · 详细需求（PRD） | v1.2 已完成 | `01_详细需求.md`、`prd/00-prd-overview.md`、`prd/*-prd.md` |
-| G1 需求确认 | v1.2 已通过 | 原业务基线与本轮迁移验收标准均已确认 |
-| N2 / 阶段 2 · 开发计划与技术选型 | v1.2 已完成（方案 A 简单分层） | `02_开发计划.md`、`tech/01-tech-selection.md`、`tech/adr/`、`tech/<上下文>-impl-design.md` |
-| N3 · 测试计划 | v1.2 已完成 | `03_测试计划.md` |
-| N4 · 部署计划 | v1.2 已完成 | `04_部署计划.md` |
+| N1 / 阶段 1 · 详细需求（PRD） | v1.3 已完成 | [详细需求](01_详细需求.md)、[总览](prd/00-prd-overview.md)、[组织员工](prd/organization-prd.md)、[打卡](prd/checkin-prd.md) |
+| G1 需求确认 | v1.3 已通过 | v1.2 及之前的确认记录保留 |
+| N2 / 阶段 2 · 开发计划与技术选型 | v1.3 已完成（增量开发） | `02_开发计划.md`、`tech/01-tech-selection.md`、`tech/adr/`、`tech/<上下文>-impl-design.md` |
+| N3 · 测试计划 | v1.3 已完成 | `03_测试计划.md` |
+| N4 · 部署计划 | v1.3 已完成 | `04_部署计划.md` |
 | 阶段 3 · 领域建模 | 未开始 | `domain/00-context-map.md`、`domain/<上下文>-context.md` |
 | 阶段 4 · 任务分解 | 未开始 | `tasks/01-task-breakdown.md`、`tasks/02-traceability.md` |
-| N5 · 编码实现 | 已完成 | [编码与自测](05_编码与自测.md)，前后端、SQL、Postman 集合与冒烟脚本 |
+| N5 · 编码实现 | v1.3 已完成 | [编码与自测](05_编码与自测.md)，前后端、SQL、Postman 集合与冒烟脚本 |
 | N6 · 测试执行 | 隔离回归与 FaceRecognitionDotNet 实测 | [测试报告](06_测试报告.md) · [Newman 结果](../test/n6/newman-results.json) |
 | N7 · 部署与演示 | 已通过 | [部署验证](07_部署验证.md) |
 | N8 · 代码交付 | 仅本地提交 | main，已配置双 SSH 远程，未推送 |

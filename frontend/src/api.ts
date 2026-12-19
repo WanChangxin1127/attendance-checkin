@@ -13,7 +13,9 @@ export interface Session {
   menus: string[]
 }
 export type Row = Record<string, any>
-export const session = ref<Session | null>(JSON.parse(sessionStorage.getItem('attendance') || 'null'))
+export const session = ref<Session | null>(
+  JSON.parse(sessionStorage.getItem('attendance') || 'null'),
+)
 export function setSession(value: Session | null) {
   session.value = value
   if (value) sessionStorage.setItem('attendance', JSON.stringify(value))
@@ -43,7 +45,7 @@ export async function api<T = Row>(
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
-  if (response.ok && response.headers.get('Content-Type')?.includes('spreadsheetml'))
+  if (response.ok && /spreadsheetml|^image\//.test(response.headers.get('Content-Type') || ''))
     return (await response.blob()) as T
   const raw = await response.text()
   let data

@@ -39,12 +39,15 @@ services:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
       OPENAPI_ENABLED: ${OPENAPI_ENABLED:-false}
       DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+      MANAGED_PHOTO_STORE: /var/lib/attendance/photos
       FACE_MODE: ${FACE_MODE:-disabled}
       WIFI_PROVIDER: ${WIFI_PROVIDER:-}
       WIFI_ALLOWLIST: ${WIFI_ALLOWLIST:-}
       WIFI_SECRET: ${WIFI_SECRET:-}
       REMINDER_URL: ${REMINDER_URL:-}
       HUNYUAN_KEY: ${HUNYUAN_KEY:-}
+    volumes:
+      - managed_photos:/var/lib/attendance/photos
     ports:
       - "127.0.0.1:${PORT:-8080}:8080"
     healthcheck:
@@ -118,6 +121,7 @@ services:
       start_period: 30s
 
 volumes:
+  managed_photos:
   mysql_data:
   redis_data:
   rabbitmq_data:

@@ -34,6 +34,8 @@ internal static class HostSetup
             ConnectRetry = 1,
             AsyncTimeout = 400
         }));
+        services.AddSingleton<PhotoStore>();
+        services.AddHostedService(sp => sp.GetRequiredService<PhotoStore>());
         services.AddSingleton<Cache>().AddSingleton<Clock>().AddSingleton<Verification>();
         services.AddScoped<AttendanceEvents>().AddScoped<Identity>().AddScoped<Organization>().AddScoped<Schedule>().AddScoped<Punches>().AddScoped<Disposition>().AddScoped<Reports>();
         services.AddHttpClient("verification", c => c.Timeout = TimeSpan.FromSeconds(2.5)).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
@@ -90,6 +92,13 @@ internal static class HostSetup
             if (Env("DEMO_PASSWORD").Length < 10) throw new InvalidOperationException("Set DEMO_PASSWORD (10 or more characters) for the initial demo accounts.");
             await db.ExecAsync("update sys_user set password_hash=@hash where password_hash is null and id between 1 and 6", new { hash = Encode(Env("DEMO_PASSWORD")) });
         }
+        var columns = await db.OneAsync("""
+            select count(*) n from information_schema.columns where table_schema=database() and is_nullable='YES'
+            and data_type='varchar' and (table_name,column_name,character_maximum_length) in
+            (('org_employee','photo_origin',12),('chk_attendance_record','location_name',128),('chk_attendance_record','location_source',24))
+            """);
+        if (columns.Int("n") != 3) throw new InvalidOperationException("Run database migration 1.3-photo.sql before startup");
+        app.Services.GetRequiredService<PhotoStore>().Check();
         var face = app.Services.GetRequiredService<Verification>();
         face.Warmup();
         app.Logger.LogInformation("Attendance API initialized. Face mode: {State}", face.State);

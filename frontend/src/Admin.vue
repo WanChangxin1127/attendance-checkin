@@ -2,6 +2,8 @@
 import { onMounted, ref, computed } from 'vue'
 import { api, error, roleName, dateKey, type Row } from './api'
 import { ElMessage } from 'element-plus'
+import EmployeePhoto from './EmployeePhoto.vue'
+import PhotoEditor from './PhotoEditor.vue'
 import Settings from './Settings.vue'
 const { page } = defineProps<{ page: string }>()
 const staff = ref<Row[]>([]),
@@ -27,7 +29,14 @@ async function load() {
   }
 }
 onMounted(load)
+const saving = ref(false)
+const editId = ref(0)
+function switchTab(key: string) {
+  tab.value = key
+  draft.value = undefined
+}
 function edit(r: Row = {}) {
+  editId.value++
   draft.value = {
     status: 'ACTIVE',
     role: 'EMPLOYEE',
@@ -41,18 +50,18 @@ function edit(r: Row = {}) {
 }
 async function submit() {
   const d = draft.value
-  if (!d) return
+  if (!d || saving.value || d.reading) return
+  saving.value = true
   try {
-    await api('/' + tab.value, d)
-    if (tab.value === 'employees' && d.id) {
-      await api('/employees/' + d.id + '/attendance-group', { groupId: d.groupId }, 'PUT')
-      if (d.photoRef) await api('/employees/' + d.id + '/photo', { photoRef: d.photoRef }, 'PUT')
-    }
+    const { reading, ...payload } = d
+    await api('/' + tab.value, payload)
     draft.value = undefined
     await load()
     ElMessage.success('已保存')
   } catch (e) {
     error(e)
+  } finally {
+    saving.value = false
   }
 }
 </script>
@@ -65,19 +74,17 @@ async function submit() {
           v-for="(v, k) in { employees: '员工', departments: '部门' }"
           :key="k"
           :class="{ tab: tab === k }"
-          @click="
-            tab = k;
-            draft = undefined
-          "
+          :disabled="saving" @click="switchTab(k)"
         >
           {{ v }}
         </button></template
       >
-      <button class="primary push" @click="edit()">
+      <button class="primary push" :disabled="saving" @click="edit()">
         新增{{ tab === 'users' ? '账号' : tab === 'employees' ? '员工' : '部门' }}
       </button>
     </div>
     <form class="panel stack" v-if="draft" @submit.prevent="submit">
+      <PhotoEditor v-if="tab === 'employees'" :key="editId" :draft="draft" />
       <div class="form">
         <template v-if="tab === 'users'">
           <label
@@ -155,23 +162,20 @@ async function submit() {
                   <option value="RESIGNED">离职</option>
                 </select></label
               >
-              <label
-                >更换档案照片引用<input
-                  v-model="draft.photoRef"
-                  placeholder="留空不更换"
-                  pattern="[A-Za-z0-9_\-]{1,100}" /></label
-            ></template> </template
-        ></template>
+            </template>
+          </template></template
+        >
       </div>
       <div class="row">
-        <button class="primary">保存</button
-        ><button type="button" @click="draft = undefined">取消</button>
+        <button class="primary" :disabled="saving || draft.reading">保存</button
+        ><button type="button" :disabled="saving" @click="draft = undefined">取消</button>
       </div>
     </form>
     <div class="panel table">
       <table v-if="tab === 'employees'">
         <thead>
           <tr>
+            <th>照片</th>
             <th>工号</th>
             <th>姓名</th>
             <th>部门</th>
@@ -182,12 +186,20 @@ async function submit() {
         </thead>
         <tbody>
           <tr v-for="r in staff" :key="r.id">
+            <td>
+              <EmployeePhoto
+                thumb
+                :employee="r.id"
+                :version="r.photoVersion"
+                :status="r.photoStatus"
+              />
+            </td>
             <td>{{ r.empNo }}</td>
             <td>{{ r.name }}</td>
             <td>{{ r.department }}</td>
             <td>{{ groups.find((g) => g.id === r.groupId)?.name || '跟随默认组' }}</td>
             <td>{{ r.status === 'ACTIVE' ? '在职' : '离职' }}</td>
-            <td><button @click="edit(r)">编辑</button></td>
+            <td><button :disabled="saving" @click="edit(r)">编辑</button></td>
           </tr>
         </tbody>
       </table>

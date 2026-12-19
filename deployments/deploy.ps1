@@ -120,6 +120,8 @@ function Get-ComposeFileArgs {
             throw "Compose overlay for FACE_MODE=sdk not found: $($script:SdkComposeFile)"
         }
         $files += @('-f', $script:SdkComposeFile)
+    } elseif (Get-Setting 'PHOTO_STORE' '') {
+        $files += @('-f', (Join-Path $script:DeployDir 'docker-compose.legacy.yml'))
     }
     return $files
 }

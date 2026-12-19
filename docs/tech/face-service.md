@@ -2,6 +2,10 @@
 
 ASP.NET Core 10 在进程内调用 [FaceRecognitionDotNet](https://github.com/takuya-takeuchi/FaceRecognitionDotNet) 1.3.0.7、SkiaSharp 和 ONNX Runtime。原比对和单帧防伪逻辑来自历史提交 `fcb4bc4`。Windows x64 开发需 VC++ x64 运行库。Linux x64 镜像已安装 X11、OpenBLAS 与 SkiaSharp 原生依赖。请分别核对模型许可，仅使用获授权的数据。
 
+## 档案照和现场照
+
+v1.3 的「组织员工 → 新增员工 / 编辑」提供照片上传、更换和删除。新档案用私有卷保存，按版本授权。原目录保留给只读旧照。新上传及现场照片接受 JPEG、PNG，每张不超过 2,000,000 字节。拍前开启定位和相机位置记录，现场照需有有效 EXIF GPS，并在办公点围栏内；缺少 GPS 时只能重拍或另选方式。档案照自身的坐标不参与打卡。照片元数据和单帧防伪无法证明照片一定是实时采集。
+
 ## 准备文件
 
 在仓库根目录运行下列 PowerShell。工作目录位于同步盘之外。下载前核对模型来源和许可，校验失败则停止。底图维护程序将受控 PNG/JPEG 放到 `PHOTO_STORE/<员工数字 ID>/<photoRef>.img`，每份最多 2,250,000 字节。仅向应用账号开放读取，禁止用户写入、链接或公开托管。不要把真实档案放在示例目录中。
@@ -40,7 +44,7 @@ if ($LASTEXITCODE) { throw 'Face smoke failed' }
 1. 默认 `FACE_MODE=disabled`，无需照片或模型。仅在 Development 环境可将 `FACE_MODE=mock` 用于流程测试，模拟分数为 0.93。
 2. 真实模式在 `deployments/.env` 设置 `FACE_MODE=sdk`，将上面生成的绝对目录分别填入 `FACE_MODELS` 和 `PHOTO_STORE`。Windows 路径建议使用正斜线。
 3. 执行 `pwsh -File deployments/deploy.ps1 start`，或在基础 Compose 命令的 up 前加 `-f deployments/docker-compose.sdk.yml`。确认 `/actuator/health` 返回 `face: ready`。若为 unavailable，查看 app 日志和挂载权限，修正后重建应用容器。
-4. 使用 employee 登录，在个人设置单独授权当前照片，通过人脸打卡上传合成 capture.jpg。撤回或换照后须重新授权。仅在全新隔离样本库设置 BASE_URL、DEMO_PASSWORD、PHOTO_STORE、FACE_TEST=synthetic 后运行 `node test/face/container.mjs`，该用例会实际写入一张上班卡。
+4. 使用 employee 登录，在个人设置单独授权当前照片，用测试脚本在内存中为合成 capture.jpg 添加测试位置后提交。撤回或换照后须重新授权。仅在全新隔离样本库设置 BASE_URL、DEMO_PASSWORD、PHOTO_STORE、FACE_TEST=synthetic 后运行 `node test/face/container.mjs`，该用例会实际写入一张上班卡。
 5. 禁用时改回 disabled，使用基础配置重新创建 app。比对结果为低分、无脸、多人、同图或防伪拒绝时直接拒绝。加载失败、繁忙或超时才改验定位或可信网络。
 
 ## 能力边界

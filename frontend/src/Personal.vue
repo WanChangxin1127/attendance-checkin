@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmployeePhoto from './EmployeePhoto.vue'
 import { onMounted, ref } from 'vue'
 import { api, error, time, dateKey, type Row, type Actor } from './api'
 import { ElMessageBox, ElMessage } from 'element-plus'
@@ -41,7 +42,10 @@ async function consent() {
     )
     ElMessage.success(granted ? '授权已生效' : '授权已撤回')
   } catch (e) {
-    if (e instanceof Error) error(e)
+    if (e instanceof Error) {
+      error(e)
+      await load()
+    }
   }
 }
 </script>
@@ -63,18 +67,28 @@ async function consent() {
   </section>
   <section class="panel stack" v-else>
     <h2>{{ user.name }} · 人脸核身授权</h2>
+    <EmployeePhoto
+      v-if="profile.photoStatus"
+      :employee="user.id"
+      :status="profile.photoStatus"
+      :version="profile.photoVersion"
+    />
     <p>仅用于本人考勤比对。照片更换后需重新授权，撤回后仍可使用定位打卡。</p>
     <p class="muted">
       {{
-        !profile.hasPhoto
-          ? '档案中还没有照片，请联系 HR。'
-          : profile.granted
-            ? '已授权当前照片'
-            : '未授权当前照片'
+        !profile.photoStatus
+          ? '正在读取档案…'
+          : profile.photoStatus === 'UNAVAILABLE'
+            ? '档案照片不可用，请联系 HR 重新上传。'
+            : !profile.hasPhoto
+              ? '档案中还没有照片，请联系 HR 补录。'
+              : profile.granted
+                ? '已授权当前照片'
+                : '未授权当前照片'
       }}
     </p>
     <div>
-      <button v-if="profile.hasPhoto" @click="consent">
+      <button v-if="profile.hasPhoto || profile.granted" @click="consent">
         {{ profile.granted ? '撤回授权' : '授权使用当前照片' }}
       </button>
     </div>

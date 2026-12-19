@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS disp_attendance_group(
 CREATE TABLE IF NOT EXISTS org_employee(
  id BIGINT PRIMARY KEY AUTO_INCREMENT,emp_no VARCHAR(32) NOT NULL UNIQUE,name VARCHAR(64) NOT NULL,
  department_id BIGINT NOT NULL,phone VARCHAR(32),entry_date DATE NOT NULL,status VARCHAR(16) NOT NULL DEFAULT 'ACTIVE',
- attendance_group_id BIGINT,photo_ref VARCHAR(255),photo_version INT DEFAULT 0,
+ attendance_group_id BIGINT,photo_ref VARCHAR(255),photo_version INT DEFAULT 0,photo_origin VARCHAR(12),
  FOREIGN KEY(department_id) REFERENCES org_department(id),FOREIGN KEY(attendance_group_id) REFERENCES disp_attendance_group(id));
 CREATE TABLE IF NOT EXISTS sys_user(
  id BIGINT PRIMARY KEY AUTO_INCREMENT,username VARCHAR(64) NOT NULL UNIQUE,password_hash VARCHAR(100),role VARCHAR(24) NOT NULL,
@@ -38,7 +38,7 @@ CREATE TABLE IF NOT EXISTS chk_geofence_config(
 CREATE TABLE IF NOT EXISTS chk_attendance_record(
  id BIGINT PRIMARY KEY AUTO_INCREMENT,employee_id BIGINT NOT NULL,work_date DATE NOT NULL,direction ENUM('IN','OUT') NOT NULL,
  check_time DATETIME(3) NOT NULL,requested_type VARCHAR(16) NOT NULL,check_type VARCHAR(16) NOT NULL,wifi_ssid VARCHAR(64),
- face_score DECIMAL(5,4),status VARCHAR(16) NOT NULL,idempotency_key VARCHAR(128) UNIQUE,is_demo BOOLEAN DEFAULT FALSE,
+ location_name VARCHAR(128),location_source VARCHAR(24),face_score DECIMAL(5,4),status VARCHAR(16) NOT NULL,idempotency_key VARCHAR(128) UNIQUE,is_demo BOOLEAN DEFAULT FALSE,
  valid_direction VARCHAR(3) AS (IF(status IN ('VALID','DEGRADED'),direction,NULL)) STORED,
  UNIQUE KEY uk_emp_date_valid_direction(employee_id,work_date,valid_direction),INDEX(work_date));
 CREATE TABLE IF NOT EXISTS disp_attendance_rule(

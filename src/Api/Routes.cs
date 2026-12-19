@@ -24,7 +24,7 @@ internal static class Routes
         api.MapGet("/auth/me", (HttpContext c) => User(c));
         api.MapPost("/auth/logout", async (HttpContext c, Store db) => { await db.ExecAsync("update sys_user set token_hash=null,expires_at=null where employee_id=@id", new { User(c).Id }); });
         api.MapGet("/employees", (HttpContext c, Organization org) => org.EmployeesAsync(User(c)));
-        api.MapPost("/employees", (HttpContext c, Organization org, JsonElement body) => org.EmployeeAsync(User(c), Body(body)));
+        api.MapPost("/employees", (HttpContext c, Organization org, JsonElement body) => org.EmployeeAsync(User(c), Body(body), c.RequestAborted));
         api.MapGet("/departments", (HttpContext c, Store db) => db.RowsAsync("select * from org_department where @all=1 or id=@dept", new { all = User(c).Global, dept = User(c).DepartmentId }));
         api.MapPost("/departments", (HttpContext c, Organization org, JsonElement body) => org.DepartmentAsync(User(c), Body(body)));
         api.MapGet("/users", (HttpContext c, Store db) =>
@@ -35,7 +35,13 @@ internal static class Routes
         api.MapPost("/users", (HttpContext c, Organization org, JsonElement body) => org.UserAsync(User(c), Body(body)));
         api.MapGet("/employees/me/face-consent", (HttpContext c, Organization org) => org.ProfileAsync(User(c).Id));
         api.MapPut("/employees/me/face-consent", (HttpContext c, Organization org, JsonElement body) => org.ConsentAsync(User(c).Id, Body(body)));
-        api.MapPut("/employees/{id:long}/photo", (HttpContext c, Organization org, long id, JsonElement body) => org.PhotoAsync(User(c), id, Body(body)));
+        api.MapGet("/employees/{id:long}/photo", (HttpContext c, Organization org, long id, string variant, int version) =>
+            org.PreviewAsync(User(c), id, variant, version, c.Response)).Produces(200, contentType: "image/jpeg");
+        api.MapPut("/employees/{id:long}/photo", (HttpContext c, long id) =>
+        {
+            User(c).Hr();
+            return Results.Json(new Fault(410, 2008).Response(), statusCode: 410);
+        });
         api.MapPut("/employees/{id:long}/attendance-group", (HttpContext c, Organization org, long id, JsonElement body) => org.AssignAsync(User(c), id, Body(body)));
         api.MapGet("/settings/attendance-groups", (HttpContext c, Store db) =>
         {

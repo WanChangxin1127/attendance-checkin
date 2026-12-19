@@ -17,6 +17,7 @@ const eq = assert.deepEqual,
 let db,
   redis,
   faceCalls = 0,
+  faceResult = '0.90',
   timeoutReminder = false
 const eventSchema = new Ajv().compile({
   type: 'object',
@@ -27,35 +28,33 @@ const eventSchema = new Ajv().compile({
     workDate: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
   },
 })
-const mock = http.createServer(
-  async (req, res) => {
-    let raw = ''
-    for await (const b of req) raw += b
-    const p = JSON.parse(raw)
-    res.setHeader('Content-Type', 'application/json')
-    if (req.url === '/face') {
-      faceCalls++
-      eq(Object.keys(p).sort(), ['capture', 'employeeId', 'photoRef'])
-      if (p.capture === 'timeout' || p.capture === Buffer.from('slow').toString('base64')) return
-      return res.end(
-        JSON.stringify({ livenessPassed: p.capture !== 'spoof', score: Number(p.capture) || 0.99 }),
-      )
-    }
-    if (req.url === '/wifi')
-      return res.end(
-        JSON.stringify({
-          verified: p.proof !== 'invalid',
-          ssid: p.proof === 'trusted' ? 'Office' : 'Guest',
-        }),
-      )
-    eq(Object.keys(p).sort(), ['detail', 'type'])
-    if (timeoutReminder) {
-      timeoutReminder = false
-      return
-    }
-    res.end('{}')
-  },
-)
+const mock = http.createServer(async (req, res) => {
+  let raw = ''
+  for await (const b of req) raw += b
+  const p = JSON.parse(raw)
+  res.setHeader('Content-Type', 'application/json')
+  if (req.url === '/face') {
+    faceCalls++
+    eq(Object.keys(p), ['employeeId'])
+    if (faceResult === 'timeout') return
+    return res.end(
+      JSON.stringify({ livenessPassed: faceResult !== 'spoof', score: Number(faceResult) || 0.99 }),
+    )
+  }
+  if (req.url === '/wifi')
+    return res.end(
+      JSON.stringify({
+        verified: p.proof !== 'invalid',
+        ssid: p.proof === 'trusted' ? 'Office' : 'Guest',
+      }),
+    )
+  eq(Object.keys(p).sort(), ['detail', 'type'])
+  if (timeoutReminder) {
+    timeoutReminder = false
+    return
+  }
+  res.end('{}')
+})
 const sql = async (q, ...params) => (await db.query(q, params))[0]
 const one = async (...args) => (await sql(...args))[0]
 function pass(ids) {
@@ -93,7 +92,7 @@ async function request(
   const data =
     bytes.length === 0
       ? null
-      : r.headers.get('content-type')?.includes('spreadsheetml')
+      : /spreadsheetml|^image\//.test(r.headers.get('content-type') || '')
         ? bytes
         : JSON.parse(bytes)
   if (expected !== null)
@@ -171,11 +170,18 @@ async function run() {
     base,
     tokens,
     faceCalls: () => faceCalls,
+    setFace: (value) => {
+      faceResult = value
+    },
     delayReminder: () => {
       timeoutReminder = true
     },
     disconnect: async () => {
-      execFileSync('docker',['compose','-p',redis,'-f','test/n6/compose.yml','stop','redis'],{windowsHide:true})
+      execFileSync(
+        'docker',
+        ['compose', '-p', redis, '-f', 'test/n6/compose.yml', 'stop', 'redis'],
+        { windowsHide: true },
+      )
     },
   }
   for (const part of [
@@ -185,6 +191,7 @@ async function run() {
     'disposition',
     'report',
     'browser',
+    'photos',
     'performance',
   ])
     await require('./' + part + '.cjs')(ctx)

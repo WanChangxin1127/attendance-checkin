@@ -2,6 +2,12 @@
 
 所有命令从仓库根目录运行。需要支持 Linux x64 容器的 Docker 和 Compose v2，首次构建需访问镜像仓库、Ubuntu 软件源、NuGet 和 npm。宿主机无需额外安装开发工具链。
 
+## 照片管理与旧卷升级
+
+首次启动自动创建私有卷 `managed_photos`。`PHOTO_STORE` 仅用于旧版只读照片。关闭核身但需要旧照片时，使用部署脚本或叠加 `docker-compose.legacy.yml`。新上传的照片不需要人工复制。
+
+**已有数据库须先停写并备份**，按[升级与回滚步骤](../docs/04_部署计划.md#从-v12-升级)执行 `src/db/migrations/1.3-photo.sql`，核对三列后再启动。应用启动会检查结构与新卷读写权限。备份时数据库、私有照片卷和旧照片目录保持同一恢复点。
+
 ## 1. 准备配置
 
 首次安装执行 `Copy-Item deployments/.env.example deployments/.env`。保留已有配置，填入独立密码，避免使用样例值。脚本优先读取当前进程中的变量。不要提交 .env。

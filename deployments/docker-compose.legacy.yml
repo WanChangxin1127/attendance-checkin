@@ -1,0 +1,12 @@
+# 关闭核身时仍可读取历史档案
+services:
+  app:
+    environment:
+      PHOTO_STORE: /face/photos
+    volumes:
+      - type: bind
+        source: ${PHOTO_STORE:?set PHOTO_STORE in deployments/.env}
+        target: /face/photos
+        read_only: true
+        bind:
+          create_host_path: false

@@ -20,6 +20,7 @@ export function usePunch() {
     hint = ref(''),
     method = ref('GPS'),
     now = ref(Date.now()),
+    photoVersion = ref(0),
     capture = ref('')
   let offset = 0
   const timer = setInterval(() => (now.value = Date.now() + offset), 1000)
@@ -50,9 +51,11 @@ export function usePunch() {
       checkType: mode,
       earlyOutConfirmed: confirmed,
     }
-    if (mode === 'GPS' || fallbackId) payload = { ...payload, ...(await locate()) }
+    if (mode === 'FACE') payload.photoVersion = photoVersion.value
+    if (mode === 'GPS' || fallbackId || (mode === 'FACE' && today.value?.mockFace))
+      payload = { ...payload, ...(await locate()) }
     if (fallbackId) payload.fallbackId = fallbackId
-    else if (mode === 'FACE') payload.capture = capture.value
+    else if (mode === 'FACE' && !today.value?.mockFace) payload.capture = capture.value
     // 企业终端可注入一次性凭据，服务端仍需独立验证
     if (mode === 'WIFI') {
       const bridge = (
@@ -67,12 +70,18 @@ export function usePunch() {
     }
     try {
       const result = await api('/attendance/check-in', payload)
-      ElMessage.success(
-        (direction === 'IN' ? '上班' : '下班') + '打卡成功 · ' + time(result.checkTime),
-      )
+      if (result.status === 'DEGRADED') ElMessage.success('人脸核身暂不可用，已通过定位打卡')
+      else
+        ElMessage.success(
+          (direction === 'IN' ? '上班' : '下班') + '打卡成功 · ' + time(result.checkTime),
+        )
       await load()
     } catch (e) {
       if (!(e instanceof Failure)) throw e
+      if (e.code === 4002 && e.data.office)
+        throw new Error(
+          '已超出' + e.data.office + '的打卡范围（' + e.data.radius + ' 米），请在范围内重试。',
+        )
       if (e.code === 4005) {
         await load()
         throw new Error(
@@ -122,5 +131,5 @@ export function usePunch() {
       capture.value = ''
     }
   }
-  return { today, busy, hint, method, now, load, punch, capture }
+  return { today, busy, hint, method, now, load, punch, capture, photoVersion }
 }

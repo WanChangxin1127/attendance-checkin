@@ -35,11 +35,13 @@ module.exports = async ({
   )
   await p95('todayP95', 30, () => request('employee', 'attendance/today'), 100)
   await p95('exceptionsP95', 30, () => request('hr', 'attendance/exceptions?month=2031-12'), 500)
-  const days = Array.from({ length: 25 }, (_, i) => '2032-02-' + String(i + 1).padStart(2, '0'))
-  await batch([1], days)
+  const days = Array.from({ length: 100 }, (_, i) =>
+    new Date(Date.UTC(2032, 4, i + 1)).toISOString().slice(0, 10),
+  )
+  for (let i = 0; i < days.length; i += 25) await batch([1], days.slice(i, i + 25))
   await p95(
     'punchP95',
-    25,
+    100,
     async (i) => {
       await at(days[i])
       return request('employee', 'attendance/check-in', { ...gps, direction: 'IN' }, 'POST', 201)
@@ -59,7 +61,7 @@ module.exports = async ({
     }
   }
   await seed(1000, 2000)
-  await p95('directoryP95', 20, () => request('hr', 'employees'), 300)
+  await p95('directoryP95', 100, () => request('hr', 'employees'), 300)
   for (let i = 0; i < 2; i++) {
     const ids = Array.from({ length: 500 }, (_, j) => 1000 + i * 500 + j)
     const t = performance.now()
