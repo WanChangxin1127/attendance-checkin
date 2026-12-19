@@ -28,7 +28,7 @@ Demo accounts: employees `employee` / `employee2` / `employee3`, supervisor `man
 | --- | --- |
 | Frontend | Vue 3 + TypeScript + Vite + Element Plus |
 | Backend | Spring Boot 3 + MyBatis-Plus (single Maven module) |
-| Database | MySQL 8 (18 tables; schema and seed data under `dev/src/main/resources/db/`) |
+| Database | MySQL 8 (18 tables; schema and seed data under `src/main/resources/db/`) |
 | Cache | Redis (schedule cache, idempotency, config cache) |
 | Scheduling | Spring `@Scheduled` |
 | Export | EasyExcel |
@@ -41,16 +41,16 @@ Demo accounts: employees `employee` / `employee2` / `employee3`, supervisor `man
 
 Prerequisites: JDK 21, Maven 3.9, Node.js 22, MySQL 8 and Redis running, with an isolated `attendance` database and account prepared as described in the [deployment plan](docs/04_部署计划.md).
 
-Run from the project root:
+Run from the repository root (the `dev/` directory locally):
 
 ```powershell
-Copy-Item dev/deployments/.env.example dev/deployments/.env
-# Edit dev/deployments/.env and fill in DB_USER / DB_PASSWORD / DEMO_PASSWORD; never commit .env
+Copy-Item deployments/.env.example deployments/.env
+# Edit deployments/.env and fill in DB_USER / DB_PASSWORD / DEMO_PASSWORD; never commit .env
 
-powershell -ExecutionPolicy Bypass -File dev/deployments/deploy.ps1 build
-powershell -ExecutionPolicy Bypass -File dev/deployments/deploy.ps1 start
-powershell -ExecutionPolicy Bypass -File dev/deployments/deploy.ps1 verify
-powershell -ExecutionPolicy Bypass -File dev/deployments/deploy.ps1 stop
+powershell -ExecutionPolicy Bypass -File deployments/deploy.ps1 build
+powershell -ExecutionPolicy Bypass -File deployments/deploy.ps1 start
+powershell -ExecutionPolicy Bypass -File deployments/deploy.ps1 verify
+powershell -ExecutionPolicy Bypass -File deployments/deploy.ps1 stop
 ```
 
 Supported actions: `build` / `start` / `stop` / `restart` / `status` / `verify`. Services start in the order `MySQL → Redis → face service (optional) → backend → frontend`. Default URLs: backend `http://127.0.0.1:8080`, frontend `http://127.0.0.1:5173`. See the [deployment scripts guide](deployments/README.md) for settings and troubleshooting.
@@ -64,11 +64,11 @@ $env:DEMO_PASSWORD = Read-Host 'Demo password for first init, at least 10 chars'
 $env:DB_INIT = 'always'
 $env:SPRING_PROFILES_ACTIVE = 'dev'
 $env:FACE_MODE = 'mock'
-mvn -f dev/pom.xml clean package
-java "-Duser.timezone=UTC" -jar dev/target/attendance-1.0.0.jar
+mvn -f pom.xml clean package
+java "-Duser.timezone=UTC" -jar target/attendance-1.0.0.jar
 
-npm.cmd --prefix dev/frontend ci
-npm.cmd --prefix dev/frontend run dev
+npm.cmd --prefix frontend ci
+npm.cmd --prefix frontend run dev
 ```
 
 Face verification is disabled by default; see the [EasyAi-Face guide](docs/tech/face-service.md) to enable the real SDK and single-frame anti-spoofing model.
@@ -76,16 +76,16 @@ Face verification is disabled by default; see the [EasyAi-Face guide](docs/tech/
 ## Directory Layout
 
 ```
-dev/
+repository root/
 ├── README.MD          # Chinese developer guide
 ├── README_EN.MD       # This file
 ├── LICENSE            # License: PolyForm NC 1.0.0
 ├── .gitignore         # Ignore rules
-├── docs/              # Product and process documents (PRD, plans, reports)
+├── docs/              # Product and process documents (PRD, plans, reports, with prd/, domain/, tech/, tasks/ etc.)
 ├── src/               # Backend source (face verification service under src/face)
-├── test/              # Test scripts and Postman collection
+├── test/              # Test scripts, cases and Postman collection
 ├── frontend/          # Frontend source
-├── deployments/       # Deployment scripts and env template
+├── deployments/       # Deployment scripts, Compose and env template (.env, .run/ are not tracked)
 └── pom.xml            # Backend Maven entry
 ```
 

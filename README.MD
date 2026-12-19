@@ -28,7 +28,7 @@
 | --- | --- |
 | 前端 | Vue 3 + TypeScript + Vite + Element Plus |
 | 后端 | Spring Boot 3 + MyBatis-Plus（单 Maven 模块） |
-| 数据库 | MySQL 8（18 张表，建表与种子数据见 `dev/src/main/resources/db/`） |
+| 数据库 | MySQL 8（18 张表，建表与种子数据见 `src/main/resources/db/`） |
 | 缓存 | Redis（排班缓存、幂等、配置缓存） |
 | 定时任务 | Spring `@Scheduled` |
 | 报表导出 | EasyExcel |
@@ -41,7 +41,7 @@
 
 前置条件：JDK 21、Maven 3.9、Node.js 22，以及可用的 Docker（Docker Desktop / Rancher Desktop，含 Docker Compose v2）。MySQL 8、Redis 7、RabbitMQ 3 由 [docker-compose.yml](deployments/docker-compose.yml) 启动，默认映射到宿主机 `127.0.0.1` 的 `13306` / `16379` / `5673`、`15673`，不与系统自带服务冲突；首次启动自动执行建表与种子脚本。
 
-在仓库根目录（`dev/`）执行：
+在仓库根目录执行（本地即 `dev/` 目录）：
 
 ```powershell
 Copy-Item deployments/.env.example deployments/.env
@@ -72,16 +72,16 @@ npm.cmd --prefix frontend run dev
 ## 目录说明
 
 ```
-dev/
+仓库根/
 ├── README.MD          # 本文件
 ├── README_EN.MD       # 英文版开发说明
 ├── LICENSE            # 许可协议：PolyForm NC 1.0.0
 ├── .gitignore         # 忽略规则
-├── docs/              # 产品与流程文档（PRD、计划、报告）
+├── docs/              # 产品与流程文档（PRD、计划、报告及 prd/、domain/、tech/、tasks/ 等子目录）
 ├── src/               # 后端源码（含人脸核身服务 src/face）
-├── test/              # 测试脚本与 Postman 集合
+├── test/              # 测试脚本、用例与 Postman 集合
 ├── frontend/          # 前端源码
-├── deployments/       # 部署脚本与环境变量模板
+├── deployments/       # 部署脚本、Compose 与环境变量模板（.env、.run/ 不入库）
 └── pom.xml            # 后端 Maven 构建入口
 ```
 
