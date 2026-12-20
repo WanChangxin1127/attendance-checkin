@@ -1,3 +1,4 @@
+# 以仓库根目录为构建上下文，前端资源由应用容器同源提供
 FROM node:22-alpine AS web
 WORKDIR /web
 COPY frontend/package*.json ./

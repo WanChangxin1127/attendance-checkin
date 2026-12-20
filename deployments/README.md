@@ -1,6 +1,6 @@
 # 本地 Docker 部署与维护
 
-所有命令从仓库根目录运行。需要支持 Linux x64 容器的 Docker 和 Compose v2，首次构建需访问镜像仓库、Ubuntu 软件源、NuGet 和 npm。宿主机无需额外安装开发工具链。
+所有命令从仓库根目录运行。需要 PowerShell、支持 Linux x64 容器的 Docker 和支持 `--wait`、`--wait-timeout` 的 Compose。首次构建需访问镜像仓库、Ubuntu 软件源、NuGet 和 npm。宿主机无需额外安装开发工具链。使用 PowerShell 7 时可以把命令中的 `powershell` 换成 `pwsh`。
 
 ## 照片管理与旧卷升级
 
@@ -18,6 +18,7 @@
 
 | 变量 | 作用 |
 | --- | --- |
+| COMPOSE_PROJECT_NAME、APP_IMAGE | 默认项目 `attendance`、镜像 `attendance-app:local`。项目名决定容器和数据卷归属。新建隔离环境时另选项目名、镜像标签和可用端口。复用数据须保持原项目名 |
 | MYSQL_ROOT_PASSWORD、DB_USER、DB_PASSWORD | MySQL 管理密码、应用用户名和密码。已有卷保留原密码 |
 | REDIS_PASSWORD、RABBITMQ_DEFAULT_USER、RABBITMQ_DEFAULT_PASS | 缓存与消息中间件凭据 |
 | DEMO_PASSWORD | 初始化空密码的演示账号，至少 10 字符，最多 72 个 UTF-8 字节 |
@@ -30,34 +31,28 @@
 
 ## 2. 启动与验证
 
+脚本使用 [Dockerfile](Dockerfile) 构建 Vue 页面和 .NET 10 Minimal API，启动四个容器并等待健康检查，最长等待 240 秒（不含构建）。随后检查目标项目、回环端口、首页、健康接口、MySQL、Redis 和 RabbitMQ。任何一项失败均返回非零退出码。
+
 ```powershell
-docker compose --env-file deployments/.env -f deployments/docker-compose.yml up -d --build --wait
-docker compose --env-file deployments/.env -f deployments/docker-compose.yml ps
-Invoke-RestMethod http://127.0.0.1:8080/actuator/health
+powershell -File deployments/deploy.ps1 start
 ```
 
 打开 [打卡页](http://127.0.0.1:8080)。使用 employee、manager、hr 或 admin 和首次配置的密码。新卷自动导入建表与演示数据，包括初始化日及次日排班。以后可用 hr 批量排班。状态 UP 表示应用可访问数据库。face 显示 disabled、mock、ready 或 unavailable。
 
-真实模式先按[模型说明](../docs/tech/face-service.md)配置 FACE_MODE=sdk、FACE_MODELS 和 PHOTO_STORE。下列命令在应用中直接加载 C# 类库，模型与底图目录只读。
+真实模式先按[模型说明](../docs/tech/face-service.md)配置 FACE_MODE=sdk、FACE_MODELS 和 PHOTO_STORE。脚本自动叠加只读挂载，要求返回 `face=ready`。可通过 `-EnvFile` 指定本地配置文件，后续操作沿用同一配置。以下命令按需单独执行。
 
 ```powershell
-docker compose --env-file deployments/.env -f deployments/docker-compose.yml -f deployments/docker-compose.sdk.yml up -d --build --wait
-```
-
-PowerShell 脚本根据 FACE_MODE 自动叠加配置。可通过 `-EnvFile` 指定本地配置文件。
-
-```powershell
-pwsh -File deployments/deploy.ps1 start
-pwsh -File deployments/deploy.ps1 verify
-pwsh -File deployments/deploy.ps1 status
-pwsh -File deployments/deploy.ps1 stop
+powershell -File deployments/deploy.ps1 status
+powershell -File deployments/deploy.ps1 verify
+# 停机并保留命名卷
+powershell -File deployments/deploy.ps1 stop
 ```
 
 另支持 build、restart、infra-up、infra-down。stop 使用 down 保留命名卷。仅更新应用可使用同一配置执行 `up -d --build --wait --no-deps app`。RabbitMQ 保留在本地栈中，业务事件由进程内处理。只在本机开放端口。
 
 ## 3. 升级、排错与回滚
 
-- 升级前保存原配置、镜像标签及数据库备份。保持 Compose 项目名 attendance 和原卷名。新版沿用 18 张表和原有密码。历史演示库若出现中文乱码，先备份并核对 [修复 SQL](repair-demo-utf8.sql)，在目标库用 UTF-8 客户端执行一次。该脚本只匹配固定种子的 ID 与错误编码字节。新库无需执行。
+- 升级前保存原配置、镜像标签及数据库备份。保持原 Compose 项目名和原卷名。历史演示库若出现中文乱码，先备份并核对 [修复 SQL](repair-demo-utf8.sql)，在目标库用 UTF-8 客户端执行一次。该脚本只匹配固定种子的 ID 与错误编码字节。新库无需执行。
 - 页面打不开时先检查 ps、`docker compose --env-file deployments/.env -f deployments/docker-compose.yml logs --tail 80 app` 和端口冲突。数据库无法认证时核对旧卷密码。模型不可用时检查只读路径、模型摘要与文件权限。
 - 回滚时恢复旧部署文件、配置与镜像，使用原 Compose 参数执行 `up -d --no-build --wait`。若只需关闭人脸，将 FACE_MODE 改回 disabled，按基础命令重建。禁止用删除数据卷的方式排错。
 

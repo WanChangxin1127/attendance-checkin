@@ -29,7 +29,7 @@
 
 ## 本地 Docker 部署
 
-只需支持 Linux x64 容器的 Docker 和 Compose v2。在仓库根目录用 PowerShell 准备配置。
+使用支持 Linux x64 容器的 Docker、支持 `--wait` 的 Docker Compose 和 PowerShell。在仓库根目录准备配置。
 
 ```powershell
 if (!(Test-Path deployments/.env)) { Copy-Item deployments/.env.example deployments/.env }
@@ -38,10 +38,12 @@ if (!(Test-Path deployments/.env)) { Copy-Item deployments/.env.example deployme
 编辑 `deployments/.env`，分别设置 `MYSQL_ROOT_PASSWORD`、`DB_PASSWORD`、`REDIS_PASSWORD`、`RABBITMQ_DEFAULT_PASS` 和至少 10 位的 `DEMO_PASSWORD`。保留已有卷时沿用原数据库密码。
 
 ```powershell
-docker compose --env-file deployments/.env -f deployments/docker-compose.yml up -d --build --wait
+powershell -File deployments/deploy.ps1 start
 ```
 
-打开 [考勤系统](http://127.0.0.1:8080)。首次启动自动初始化 18 张表和演示账号，再次启动保留数据。应用容器同时提供页面、`/api` 和 [健康检查](http://127.0.0.1:8080/actuator/health)。RabbitMQ 3 随本地环境启动，当前业务事件在进程内处理。
+脚本构建前后端，启动应用、MySQL、Redis 和 RabbitMQ 并自动验证。失败返回非零退出码。首次启动初始化演示数据，后续启动复用同一 Compose 项目的命名卷。打开 [考勤系统](http://127.0.0.1:8080) 或 [健康检查](http://127.0.0.1:8080/actuator/health)。页面和 `/api` 共用端口。
+
+查看状态用 `powershell -File deployments/deploy.ps1 status`，复查用 `powershell -File deployments/deploy.ps1 verify`。停止并保留数据库、照片等数据卷用 `powershell -File deployments/deploy.ps1 stop`。
 
 人脸识别默认关闭。真实模式需额外挂载只读模型和授权底图，按 [核身配置](docs/tech/face-service.md) 操作。浏览器无需连接独立核身端口。验证、停止、升级及常见问题见[部署说明](deployments/README.md)。
 

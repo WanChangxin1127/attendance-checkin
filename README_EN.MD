@@ -29,7 +29,7 @@ All users can change their own password under Personal settings → Change passw
 
 ## Run locally with Docker
 
-Use Docker with Linux x64 containers and Compose v2. From the repository root, prepare a local configuration file in PowerShell.
+Use Docker with Linux x64 containers, Docker Compose with `--wait` support and PowerShell. Prepare a local configuration file from the repository root.
 
 ```powershell
 if (!(Test-Path deployments/.env)) { Copy-Item deployments/.env.example deployments/.env }
@@ -38,12 +38,14 @@ if (!(Test-Path deployments/.env)) { Copy-Item deployments/.env.example deployme
 Edit `deployments/.env`. Set unique values for MYSQL_ROOT_PASSWORD, DB_PASSWORD, REDIS_PASSWORD and RABBITMQ_DEFAULT_PASS. Set DEMO_PASSWORD to at least 10 characters. Keep the original database credentials when reusing a volume.
 
 ```powershell
-docker compose --env-file deployments/.env -f deployments/docker-compose.yml up -d --build --wait
+powershell -File deployments/deploy.ps1 start
 ```
 
-Open [the app](http://127.0.0.1:8080) or [check its health](http://127.0.0.1:8080/actuator/health). A fresh volume initializes 18 tables and demo users. Existing passwords and records survive restarts. The app serves Vue and the API on one port. RabbitMQ 3 is included in the local stack. Application events run in process.
+The script builds the frontend and backend, starts the app, MySQL, Redis and RabbitMQ, then verifies all four services. It exits with a nonzero code on failure. A fresh volume initializes demo data. Subsequent starts reuse the same Compose project's named volumes. Open [the app](http://127.0.0.1:8080) or [check its health](http://127.0.0.1:8080/actuator/health). Vue and the API share a port.
 
-Face verification defaults to disabled. For the real SDK, set FACE_MODE=sdk, FACE_MODELS and PHOTO_STORE. Use `pwsh -File deployments/deploy.ps1 start` to apply the SDK overlay. The C# library reads models and consented photos from read-only mounts. See [model setup](docs/tech/face-service.md) and [operations](deployments/README.md).
+Run `powershell -File deployments/deploy.ps1 status` to see service status or `powershell -File deployments/deploy.ps1 verify` to repeat the checks. Run `powershell -File deployments/deploy.ps1 stop` to stop the stack and retain the database, photos and other named volumes.
+
+Face verification defaults to disabled. For the real SDK, set FACE_MODE=sdk, FACE_MODELS and PHOTO_STORE. The script selects the SDK overlay automatically and checks that the SDK is ready. The C# library reads models and consented photos from read-only mounts. See [model setup](docs/tech/face-service.md) and [operations](deployments/README.md).
 
 ## Build for Windows x64
 

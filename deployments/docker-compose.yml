@@ -1,7 +1,7 @@
 # 本地部署栈：app（Vue + .NET 10 Minimal API + C# 核身类库）、MySQL 8、Redis 7、RabbitMQ 3（management）
-# 用法（在 dev/deployments 目录，或由 deploy.ps1 自动调用）：
-#   docker compose -f docker-compose.yml --env-file .env up -d --wait
-#   docker compose -f docker-compose.yml --env-file .env down
+# 在仓库根目录执行，启动时构建并验证，停止时保留数据卷
+#   powershell -File deployments/deploy.ps1 start
+#   powershell -File deployments/deploy.ps1 stop
 # FACE_MODE=sdk 时 deploy.ps1 会自动叠加 docker-compose.sdk.yml 挂载核身模型、照片库
 # 说明：
 # - 主机端口默认绑定 127.0.0.1，且避开系统自带的 3306/6379/5672/15672，可通过 .env 覆盖
@@ -17,7 +17,7 @@ services:
     restart: unless-stopped
     build:
       context: ..
-      dockerfile: Dockerfile
+      dockerfile: deployments/Dockerfile
     depends_on:
       mysql:
         condition: service_healthy
