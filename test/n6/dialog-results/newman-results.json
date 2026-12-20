@@ -1,0 +1,329 @@
+{
+  "requests": [
+    {
+      "name": "登录",
+      "method": "POST",
+      "path": "/api/auth/login",
+      "http": 200,
+      "ms": 152,
+      "checks": 2,
+      "failed": 0
+    },
+    {
+      "name": "当前用户",
+      "method": "GET",
+      "path": "/api/auth/me",
+      "http": 200,
+      "ms": 9,
+      "checks": 2,
+      "failed": 0
+    },
+    {
+      "name": "本人照片授权",
+      "method": "PUT",
+      "path": "/api/employees/me/face-consent",
+      "http": 200,
+      "ms": 56,
+      "checks": 2,
+      "failed": 0
+    },
+    {
+      "name": "今日班次",
+      "method": "GET",
+      "path": "/api/attendance/today",
+      "http": 200,
+      "ms": 90,
+      "checks": 2,
+      "failed": 0
+    },
+    {
+      "name": "上班打卡",
+      "method": "POST",
+      "path": "/api/attendance/check-in",
+      "http": 201,
+      "ms": 353,
+      "checks": 2,
+      "failed": 0
+    },
+    {
+      "name": "登录",
+      "method": "POST",
+      "path": "/api/auth/login",
+      "http": 200,
+      "ms": 141,
+      "checks": 2,
+      "failed": 0
+    },
+    {
+      "name": "批量排班",
+      "method": "POST",
+      "path": "/api/schedule/batch",
+      "http": 200,
+      "ms": 45,
+      "checks": 2,
+      "failed": 0
+    },
+    {
+      "name": "登录",
+      "method": "POST",
+      "path": "/api/auth/login",
+      "http": 200,
+      "ms": 150,
+      "checks": 2,
+      "failed": 0
+    },
+    {
+      "name": "指定调班目标",
+      "method": "PUT",
+      "path": "/api/schedule/swap-assignments",
+      "http": 200,
+      "ms": 16,
+      "checks": 2,
+      "failed": 0
+    },
+    {
+      "name": "登录",
+      "method": "POST",
+      "path": "/api/auth/login",
+      "http": 200,
+      "ms": 131,
+      "checks": 2,
+      "failed": 0
+    },
+    {
+      "name": "调班候选",
+      "method": "GET",
+      "path": "/api/schedule/swap-assignments",
+      "http": 200,
+      "ms": 12,
+      "checks": 2,
+      "failed": 0
+    },
+    {
+      "name": "排班日历",
+      "method": "GET",
+      "path": "/api/schedule/calendar",
+      "http": 200,
+      "ms": 11,
+      "checks": 2,
+      "failed": 0
+    },
+    {
+      "name": "调班申请",
+      "method": "POST",
+      "path": "/api/schedule/swap",
+      "http": 200,
+      "ms": 21,
+      "checks": 2,
+      "failed": 0
+    },
+    {
+      "name": "站内消息",
+      "method": "GET",
+      "path": "/api/messages",
+      "http": 200,
+      "ms": 11,
+      "checks": 2,
+      "failed": 0
+    },
+    {
+      "name": "标记已读",
+      "method": "PUT",
+      "path": "/api/messages/{{message_id}}/read",
+      "http": 200,
+      "ms": 9,
+      "checks": 2,
+      "failed": 0
+    },
+    {
+      "name": "异常列表",
+      "method": "GET",
+      "path": "/api/attendance/exceptions",
+      "http": 200,
+      "ms": 8,
+      "checks": 2,
+      "failed": 0
+    },
+    {
+      "name": "补卡申请",
+      "method": "POST",
+      "path": "/api/makeup",
+      "http": 200,
+      "ms": 18,
+      "checks": 2,
+      "failed": 0
+    },
+    {
+      "name": "登录",
+      "method": "POST",
+      "path": "/api/auth/login",
+      "http": 200,
+      "ms": 122,
+      "checks": 2,
+      "failed": 0
+    },
+    {
+      "name": "审批调班",
+      "method": "POST",
+      "path": "/api/schedule/swap/{{swap_id}}/approve",
+      "http": 200,
+      "ms": 18,
+      "checks": 2,
+      "failed": 0
+    },
+    {
+      "name": "审批补卡",
+      "method": "POST",
+      "path": "/api/makeup/{{makeup_id}}/approve",
+      "http": 200,
+      "ms": 24,
+      "checks": 2,
+      "failed": 0
+    },
+    {
+      "name": "登录",
+      "method": "POST",
+      "path": "/api/auth/login",
+      "http": 200,
+      "ms": 123,
+      "checks": 2,
+      "failed": 0
+    },
+    {
+      "name": "考勤组",
+      "method": "GET",
+      "path": "/api/settings/attendance-groups",
+      "http": 200,
+      "ms": 6,
+      "checks": 2,
+      "failed": 0
+    },
+    {
+      "name": "新增考勤组",
+      "method": "POST",
+      "path": "/api/settings/attendance-groups",
+      "http": 200,
+      "ms": 16,
+      "checks": 2,
+      "failed": 0
+    },
+    {
+      "name": "修改考勤组",
+      "method": "PUT",
+      "path": "/api/settings/attendance-groups/{{group_id}}",
+      "http": 200,
+      "ms": 11,
+      "checks": 2,
+      "failed": 0
+    },
+    {
+      "name": "员工换组",
+      "method": "PUT",
+      "path": "/api/employees/{{employee_id}}/attendance-group",
+      "http": 200,
+      "ms": 10,
+      "checks": 2,
+      "failed": 0
+    },
+    {
+      "name": "查询月报",
+      "method": "GET",
+      "path": "/api/report/monthly",
+      "http": 200,
+      "ms": 23,
+      "checks": 2,
+      "failed": 0
+    },
+    {
+      "name": "导出月报",
+      "method": "GET",
+      "path": "/api/report/monthly/export",
+      "http": 200,
+      "ms": 184,
+      "checks": 2,
+      "failed": 0
+    },
+    {
+      "name": "员工列表",
+      "method": "GET",
+      "path": "/api/employees",
+      "http": 200,
+      "ms": 6,
+      "checks": 2,
+      "failed": 0
+    },
+    {
+      "name": "保存员工",
+      "method": "POST",
+      "path": "/api/employees",
+      "http": 200,
+      "ms": 21,
+      "checks": 2,
+      "failed": 0
+    },
+    {
+      "name": "照片预览",
+      "method": "GET",
+      "path": "/api/employees/6/photo",
+      "http": 200,
+      "ms": 8,
+      "checks": 2,
+      "failed": 0
+    },
+    {
+      "name": "旧照片引用已停用",
+      "method": "PUT",
+      "path": "/api/employees/6/photo",
+      "http": 410,
+      "ms": 9,
+      "checks": 2,
+      "failed": 0
+    },
+    {
+      "name": "登录",
+      "method": "POST",
+      "path": "/api/auth/login",
+      "http": 200,
+      "ms": 109,
+      "checks": 2,
+      "failed": 0
+    },
+    {
+      "name": "当前照片状态",
+      "method": "GET",
+      "path": "/api/employees/me/face-consent",
+      "http": 200,
+      "ms": 6,
+      "checks": 2,
+      "failed": 0
+    },
+    {
+      "name": "现场照缺定位",
+      "method": "POST",
+      "path": "/api/attendance/check-in",
+      "http": 422,
+      "ms": 15,
+      "checks": 2,
+      "failed": 0
+    },
+    {
+      "name": "现场照定位核身",
+      "method": "POST",
+      "path": "/api/attendance/check-in",
+      "http": 201,
+      "ms": 32,
+      "checks": 2,
+      "failed": 0
+    },
+    {
+      "name": "修改本人密码",
+      "method": "PUT",
+      "path": "/api/auth/password",
+      "http": 204,
+      "ms": 202,
+      "checks": 2,
+      "failed": 0
+    }
+  ],
+  "failures": 0
+}

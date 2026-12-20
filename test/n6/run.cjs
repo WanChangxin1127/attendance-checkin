@@ -195,11 +195,12 @@ async function run() {
     'report',
     'browser',
     'photos',
+    'dialogs',
     'performance',
   ])
     await require('./' + part + '.cjs')(ctx)
   const plan = fs.readFileSync('docs/03_测试计划.md', 'utf8')
-  const expected = [...plan.matchAll(/^\| (S-\d+|TC-[A-Z]+-\d+) \|/gm)].map((m) => m[1])
+  const expected = [...plan.matchAll(/^\| (S-\d+|TC-[A-Z]+-\d+|DLG-\d+) \|/gm)].map((m) => m[1])
   eq([...passed].sort(), expected.sort())
   fs.writeFileSync(
     'test/n6/results.json',

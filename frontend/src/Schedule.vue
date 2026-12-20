@@ -150,10 +150,10 @@ async function save() {
   <section class="panel stack">
     <div class="toolbar">
       <button class="primary" :disabled="!targets.length" @click="open('apply')">申请调班</button>
-      <button v-if="globalRole" @click="open('batch')">批量排班</button>
+      <button v-if="globalRole" :disabled="!templates.length" @click="open('batch')">批量排班</button>
       <template v-if="user.role !== 'EMPLOYEE'">
-        <button @click="open('enable')">指定调班目标</button>
-        <button @click="open('disable')">撤销指定</button>
+        <button :disabled="!templates.length" @click="open('enable')">指定调班目标</button>
+        <button :disabled="!templates.length" @click="open('disable')">撤销指定</button>
       </template>
     </div>
     <p v-if="!targets.length" class="muted">当天没有指定的可调班次，请联系主管或 HR。</p>

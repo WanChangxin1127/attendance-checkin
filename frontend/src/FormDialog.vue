@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onUnmounted, shallowRef } from 'vue'
+import { onMounted, onUnmounted, shallowRef } from 'vue'
 import { ElDialog } from 'element-plus'
 import { Close } from '@element-plus/icons-vue'
 import 'element-plus/es/components/dialog/style/css'
@@ -15,9 +15,24 @@ const emit = defineEmits<{ close: [] }>()
 const saving = shallowRef(false)
 const message = shallowRef('')
 const trigger = document.activeElement
+const background = document.getElementById('app')
+
+// 点击遮罩时保留当前输入焦点，不干扰照片删除等二次确认框
+function keepFocus(event: MouseEvent) {
+  if (event.target instanceof Element && event.target.matches('.form-overlay .el-overlay-dialog'))
+    event.preventDefault()
+}
+onMounted(() => {
+  if (background) background.inert = true
+  document.addEventListener('mousedown', keepFocus)
+})
 
 function cancel() {
   if (!saving.value) emit('close')
+}
+function clearTextError(event: Event) {
+  // 复选框由 change 同步选中值，避免在 input 阶段用旧值重新渲染
+  if (event instanceof InputEvent) message.value = ''
 }
 async function submit() {
   if (saving.value || props.disabled) return
@@ -33,6 +48,8 @@ async function submit() {
   }
 }
 onUnmounted(() => {
+  document.removeEventListener('mousedown', keepFocus)
+  if (background) background.inert = false
   if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true })
 })
 </script>
@@ -45,6 +62,7 @@ onUnmounted(() => {
     append-to-body
     align-center
     class="form-dialog"
+    modal-class="form-overlay"
     :show-close="false"
     :close-on-click-modal="false"
     :before-close="cancel"
@@ -57,10 +75,12 @@ onUnmounted(() => {
         </button>
       </div>
     </template>
-    <form class="dialog-form" @submit.prevent="submit">
-      <fieldset class="dialog-fields stack" :disabled="saving">
-        <slot />
-      </fieldset>
+    <form class="dialog-form" @submit.prevent="submit" @input="clearTextError" @change="message = ''">
+      <div class="dialog-scroll">
+        <fieldset class="dialog-fields stack" :disabled="saving">
+          <slot />
+        </fieldset>
+      </div>
       <div class="dialog-actions">
         <p v-if="message" role="alert" class="danger">{{ message }}</p>
         <div class="row">
@@ -100,13 +120,16 @@ onUnmounted(() => {
   font-size: 1rem;
   line-height: 1.6;
 }
+.dialog-scroll {
+  overflow: auto;
+  scroll-padding-block: 14px;
+  overscroll-behavior: contain;
+  min-height: 0;
+}
 .dialog-fields {
   padding: 22px var(--inset);
   margin: 0;
   border: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  min-height: 0;
 }
 .dialog-fields label,
 .dialog-fields .form {
@@ -114,6 +137,7 @@ onUnmounted(() => {
   overflow-wrap: anywhere;
 }
 .dialog-actions {
+  flex: none;
   border-top: 1px solid var(--line);
   padding: 14px var(--inset);
 }
