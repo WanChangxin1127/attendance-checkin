@@ -24,6 +24,8 @@ Employee Attendance Check-in System: a demo attendance management system for emp
 
 Demo accounts: employees `employee` / `employee2` / `employee3`, supervisor `manager`, HR `hr`, system admin `admin`. The shared demo password is set via `DEMO_PASSWORD` on first initialization.
 
+All users can change their own password under Personal settings → Change password. Enter the current password and a different new password (at least 10 characters, up to 72 UTF-8 bytes). Saving ends the session. Sign in again with the new password. Changing the environment variable does not reset existing passwords.
+
 ## Run locally with Docker
 
 Use Docker with Linux x64 containers and Compose v2. From the repository root, prepare a local configuration file in PowerShell.

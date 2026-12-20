@@ -52,6 +52,11 @@ module.exports = async ({
       await button('上班打卡').waitFor()
       eq(await page.locator('h1').innerText(), '今日打卡')
       eq(await page.locator('nav button').count(), n)
+      if (who === 'manager') {
+        await button('个人设置').click()
+        await require('./password-ui.cjs')(page, button)
+        pass('TC-PWD-05')
+      }
       if (who === 'hr') {
         await button('组织员工').click()
         const row = page.locator('tbody tr').filter({ hasText: 'E003' })

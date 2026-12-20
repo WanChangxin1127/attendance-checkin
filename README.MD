@@ -24,6 +24,8 @@
 
 演示账号：员工 `employee` / `employee2` / `employee3`，主管 `manager`，HR `hr`，系统管理员 `admin`。首次初始化时通过 `DEMO_PASSWORD` 环境变量设置统一演示密码。
 
+所有角色均可在「个人设置 → 修改密码」验证当前密码并设置新密码（至少 10 个字符，UTF-8 最多 72 字节）。保存后原会话失效，请用新密码重新登录。修改环境变量不会重置已有密码。
+
 ## 本地 Docker 部署
 
 只需支持 Linux x64 容器的 Docker 和 Compose v2。在仓库根目录用 PowerShell 准备配置。

@@ -1,4 +1,6 @@
-# PRD 总览：员工考勤打卡系统  v1.3  2026-12-19
+# PRD 总览：员工考勤打卡系统  v1.4  2026-12-20
+
+> [v1.4 本人修改密码](../01_详细需求.md#11-v14-本人修改密码)已通过 G1 确认，仅涉及身份与权限。
 
 > [v1.3 员工照片与人脸打卡](../01_详细需求.md#10-v13-员工照片与人脸打卡)已通过 G1 确认，其他需求沿用已确认的 v1.2 基线。
 
@@ -14,7 +16,7 @@
 
 | 上下文 | 标识 | 类型 | 职责一句话 |
 | --- | --- | --- | --- |
-| 身份与权限 | identity-access | Generic | 登录、角色、菜单与数据可见范围 |
+| 身份与权限 | identity-access | Generic | 登录、本人修改密码、角色、菜单与数据可见范围 |
 | 组织员工 | organization | Supporting | 员工档案与部门树，提供「谁属于哪个部门」 |
 | 排班 | scheduling | Core | 班次模板、日历/批量排班、调班申请与审批 |
 | 打卡 | checkin | Core | 打卡记录、位置围栏、人脸核身、幂等提交 |
@@ -66,7 +68,7 @@ flowchart LR
 
 | 上下文 | 功能需求文档 | 类型 | 状态 |
 | --- | --- | --- | --- |
-| 身份与权限 | [identity-access-prd.md](identity-access-prd.md) | Generic | G1 基线已通过 |
+| 身份与权限 | [identity-access-prd.md](identity-access-prd.md) | Generic | 原基线已通过，FR-IDENT-5～7 已通过 G1 确认 |
 | 组织员工 | [organization-prd.md](organization-prd.md) | Supporting | v1.3 照片管理与授权已通过 G1 确认 |
 | 排班 | [scheduling-prd.md](scheduling-prd.md) | Core | G1 基线已通过 |
 | 打卡 | [checkin-prd.md](checkin-prd.md) | Core | v1.3 现场照定位与核身已通过 G1 确认 |

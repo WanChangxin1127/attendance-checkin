@@ -945,6 +945,43 @@
           ]
         }
       ]
+    },
+    {
+      "name": "本人改密（仅在隔离环境单独执行，成功后请重新登录）",
+      "item": [
+        {
+          "name": "修改本人密码",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/api/auth/password",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"{{password}}\",\n  \"newPassword\": \"{{new_password}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('接口成功', () => pm.expect(pm.response.code).to.be.oneOf([200,201,204]))"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

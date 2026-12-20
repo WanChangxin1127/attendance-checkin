@@ -186,6 +186,7 @@ async function run() {
   }
   for (const part of [
     'newman',
+    'password',
     'identity',
     'punch',
     'disposition',

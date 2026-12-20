@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import EmployeePhoto from './EmployeePhoto.vue'
+import ChangePassword from './ChangePassword.vue'
 import { onMounted, ref } from 'vue'
 import { api, error, time, dateKey, type Row, type Actor } from './api'
 import { ElMessageBox, ElMessage } from 'element-plus'
@@ -65,7 +66,8 @@ async function consent() {
       ><button :disabled="list.length < 20" @click="load(number + 1)">下一页</button>
     </div>
   </section>
-  <section class="panel stack" v-else>
+  <ChangePassword v-if="page === 'profile'" :username="user.username" />
+  <section class="panel stack" v-if="page === 'profile'">
     <h2>{{ user.name }} · 人脸核身授权</h2>
     <EmployeePhoto
       v-if="profile.photoStatus"

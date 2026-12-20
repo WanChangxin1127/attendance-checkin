@@ -46,6 +46,7 @@ module.exports = async ({ base, at, sql, eq, assert }) => {
     '当前照片状态',
     '现场照缺定位',
     '现场照定位核身',
+    '修改本人密码',
   ]
   const tests = {
     登录: 'pm.expect(r.role).to.equal("ROLE");pm.expect(r.token).to.be.a("string")',
@@ -96,7 +97,7 @@ module.exports = async ({ base, at, sql, eq, assert }) => {
           : 'pm.expect(pm.response.text()).to.equal("")')
     item.event[0].script.exec.push(
       'pm.test("状态、角色和响应契约",()=>{pm.response.to.have.status(' +
-        ({ 上班打卡: 201, 旧照片引用已停用: 410, 现场照缺定位: 422, 现场照定位核身: 201 }[i] ||
+        ({ 修改本人密码: 204, 上班打卡: 201, 旧照片引用已停用: 410, 现场照缺定位: 422, 现场照定位核身: 201 }[i] ||
           200) +
         ');' +
         check +
@@ -109,6 +110,7 @@ module.exports = async ({ base, at, sql, eq, assert }) => {
     profile_image: sample().toString('base64'),
     located_image: located().toString('base64'),
     password: process.env.DEMO_PASSWORD,
+    new_password: require('node:crypto').randomUUID(),
     month: '2031-11',
     work_date: '2031-11-01',
     swap_date: '2031-11-02',
@@ -145,7 +147,18 @@ module.exports = async ({ base, at, sql, eq, assert }) => {
   eq(summary.run.failures.length, 0)
   eq(results.length, order.length)
   assert(results.every((r) => r.checks >= 2))
+  const login = await fetch(base + '/api/auth/login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: 'employee', password: env.new_password }),
+  })
+  eq(login.status, 200)
+  const restored = await fetch(base + '/api/auth/password', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await login.json()).token },
+    body: JSON.stringify({ currentPassword: env.new_password, newPassword: env.password }),
+  })
+  eq(restored.status, 204)
   await sql('update org_employee set attendance_group_id=null where id=1')
   await sql('update org_face_consent set revoked_at=utc_timestamp() where employee_id=1')
-  console.log('PASS Newman 26 endpoints + retired PUT')
+  console.log('PASS Newman 27 endpoints + retired PUT')
 }

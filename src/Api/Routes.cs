@@ -22,6 +22,11 @@ internal static class Routes
         });
         api.MapPost("/auth/login", (Identity identity, JsonElement body) => identity.LoginAsync(Body(body)));
         api.MapGet("/auth/me", (HttpContext c) => User(c));
+        api.MapPut("/auth/password", async (HttpContext c, Identity identity, PasswordChange input) =>
+        {
+            await identity.ChangePasswordAsync(User(c), c.Request.Headers.Authorization.ToString(), input, c.RequestAborted);
+            return TypedResults.NoContent();
+        }).Produces(400).Produces(401).Produces(429);
         api.MapPost("/auth/logout", async (HttpContext c, Store db) => { await db.ExecAsync("update sys_user set token_hash=null,expires_at=null where employee_id=@id", new { User(c).Id }); });
         api.MapGet("/employees", (HttpContext c, Organization org) => org.EmployeesAsync(User(c)));
         api.MapPost("/employees", (HttpContext c, Organization org, JsonElement body) => org.EmployeeAsync(User(c), Body(body), c.RequestAborted));

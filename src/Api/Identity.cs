@@ -1,4 +1,6 @@
-internal sealed class Identity(Store db)
+using Microsoft.Extensions.Caching.Memory;
+
+internal sealed class Identity(Store db, IMemoryCache cache)
 {
     internal async Task<Actor> ResolveAsync(string header)
     {
@@ -10,6 +12,38 @@ internal sealed class Identity(Store db)
         Need(row.Found, 401, 1002);
         return new(row.Id(), row.Id("department_id"), row.Text("name"), row.Text("role"), row.Text("username"));
     }
+    internal async Task ChangePasswordAsync(Actor actor, string header, PasswordChange input, CancellationToken ct)
+    {
+        var current = input.CurrentPassword?.Trim() ?? "";
+        var next = input.NewPassword?.Trim() ?? "";
+        Need(current.Length > 0);
+        Need(ValidPasswordLength(next), 400, 1006);
+
+        // 过滤器鉴权后可能已发生登录或改密，拿到行锁时再次核对会话
+        var user = await db.OneAsync("""
+            select u.id,u.password_hash from sys_user u join org_employee e on e.id=u.employee_id
+            where u.employee_id=@employee and u.token_hash=@token and u.expires_at>utc_timestamp()
+            and u.status='ACTIVE' and e.status='ACTIVE' for update
+            """, new { employee = actor.Id, token = Hash(header[7..]) });
+        Need(user.Found, 401, 1002);
+        var key = ("password-change", user.Id());
+        var failures = cache.Get<int>(key);
+        Need(failures < 5, 429, 1008);
+        ct.ThrowIfCancellationRequested();
+        if (Encoding.UTF8.GetByteCount(current) > 72 || !BCryptHash.Verify(current, user.Text("password_hash")))
+        {
+            // 仅限制改密重试，不影响正常登录或当前会话
+            cache.Set(key, failures + 1, TimeSpan.FromMinutes(1));
+            throw new Fault(400, 1005);
+        }
+        cache.Remove(key);
+        Need(current != next, 400, 1007);
+        ct.ThrowIfCancellationRequested();
+        await db.ExecAsync("""
+            update sys_user set password_hash=@hash,token_hash=null,expires_at=null where id=@id
+            """, new { hash = Encode(next), id = user.Id() });
+    }
+
     internal async Task<object> LoginAsync(Row p)
     {
         var u = await db.OneAsync("""
