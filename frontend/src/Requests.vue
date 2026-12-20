@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, watch, computed } from 'vue'
+import { ref, watch, computed, nextTick } from 'vue'
+import FormDialog from './FormDialog.vue'
 import { ElMessage } from 'element-plus'
 import { api, dateKey, error, statusName, time, type Row, type Actor } from './api'
 const { user, page } = defineProps<{ user: Actor; page: string }>()
@@ -38,11 +39,27 @@ function choose(x: Row) {
   target.value = direction.value === 'IN' ? '09:00' : '18:00'
   reason.value = ''
 }
+async function apply() {
+  const x = chosen.value
+  if (!x) return
+  await api('/makeup', {
+    workDate: x.work_date,
+    exceptionId: x.id,
+    direction: direction.value,
+    targetTime: target.value,
+    reason: reason.value,
+  })
+  ElMessage.success('补卡申请已提交')
+  await load()
+  chosen.value = undefined
+  await nextTick()
+  historyTitle.value?.focus({ preventScroll: true })
+}
+const historyTitle = ref<HTMLElement>()
 async function submit(path: string, p: Row, method = 'POST') {
   try {
     await api(path, p, method)
     ElMessage.success('操作已完成')
-    chosen.value = undefined
     await load()
   } catch (e) {
     error(e)
@@ -85,38 +102,29 @@ async function submit(path: string, p: Row, method = 'POST') {
           </button>
         </div>
       </div>
-      <form
-        v-if="chosen?.id === x.id"
-        class="section stack"
-        @submit.prevent="
-          submit('/makeup', {
-            workDate: x.work_date,
-            exceptionId: x.id,
-            direction,
-            targetTime: target,
-            reason,
-          })
-        "
-      >
-        <div class="form">
-          <label
-            >方向<select v-model="direction" :disabled="x.type !== 'ABSENTEEISM'">
-              <option value="IN">上班</option>
-              <option value="OUT">下班</option>
-            </select></label
-          ><label>补录时间<input type="time" v-model="target" required /></label
-          ><label>原因<input v-model.trim="reason" required maxlength="255" /></label>
-        </div>
-        <div class="row">
-          <button class="primary">提交申请</button
-          ><button type="button" @click="chosen = undefined">取消</button>
-        </div>
-      </form>
     </div>
     <p v-if="!visible.length" class="empty">所选范围内没有考勤异常</p>
   </section>
+  <FormDialog
+    v-if="chosen"
+    title="申请补卡"
+    compact
+    :save="apply"
+    submit-label="提交申请"
+    @close="chosen = undefined"
+  >
+    <p>{{ chosen.work_date }} · {{ chosen.detail }}</p>
+    <label>方向
+      <select v-model="direction" :disabled="chosen.type !== 'ABSENTEEISM'">
+        <option value="IN">上班</option>
+        <option value="OUT">下班</option>
+      </select>
+    </label>
+    <label>补录时间<input type="time" v-model="target" required /></label>
+    <label>原因<input v-model.trim="reason" required maxlength="255" /></label>
+  </FormDialog>
   <section class="panel">
-    <h2>{{ approval ? '待审批申请' : '我的申请' }} · {{ requests.length }}</h2>
+    <h2 ref="historyTitle" tabindex="-1">{{ approval ? '待审批申请' : '我的申请' }} · {{ requests.length }}</h2>
     <div class="item between" v-for="r in requests" :key="r.kind + r.id">
       <div>
         <h3>

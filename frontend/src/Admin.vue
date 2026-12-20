@@ -2,6 +2,7 @@
 import { onMounted, ref, computed } from 'vue'
 import { api, error, roleName, dateKey, type Row } from './api'
 import { ElMessage } from 'element-plus'
+import FormDialog from './FormDialog.vue'
 import EmployeePhoto from './EmployeePhoto.vue'
 import PhotoEditor from './PhotoEditor.vue'
 import Settings from './Settings.vue'
@@ -29,14 +30,12 @@ async function load() {
   }
 }
 onMounted(load)
-const saving = ref(false)
-const editId = ref(0)
+const entity = computed(() => tab.value === 'users' ? '账号' : tab.value === 'employees' ? '员工' : '部门')
 function switchTab(key: string) {
   tab.value = key
   draft.value = undefined
 }
 function edit(r: Row = {}) {
-  editId.value++
   draft.value = {
     status: 'ACTIVE',
     role: 'EMPLOYEE',
@@ -49,20 +48,11 @@ function edit(r: Row = {}) {
   }
 }
 async function submit() {
-  const d = draft.value
-  if (!d || saving.value || d.reading) return
-  saving.value = true
-  try {
-    const { reading, ...payload } = d
-    await api('/' + tab.value, payload)
-    draft.value = undefined
-    await load()
-    ElMessage.success('已保存')
-  } catch (e) {
-    error(e)
-  } finally {
-    saving.value = false
-  }
+  if (!draft.value) return
+  const { reading, ...payload } = draft.value
+  await api('/' + tab.value, payload)
+  ElMessage.success('已保存')
+  await load()
 }
 </script>
 <template>
@@ -74,17 +64,24 @@ async function submit() {
           v-for="(v, k) in { employees: '员工', departments: '部门' }"
           :key="k"
           :class="{ tab: tab === k }"
-          :disabled="saving" @click="switchTab(k)"
+          @click="switchTab(k)"
         >
           {{ v }}
         </button></template
       >
-      <button class="primary push" :disabled="saving" @click="edit()">
-        新增{{ tab === 'users' ? '账号' : tab === 'employees' ? '员工' : '部门' }}
+      <button class="primary push" @click="edit()">
+        新增{{ entity }}
       </button>
     </div>
-    <form class="panel stack" v-if="draft" @submit.prevent="submit">
-      <PhotoEditor v-if="tab === 'employees'" :key="editId" :draft="draft" />
+    <FormDialog
+      v-if="draft"
+      :title="(draft.id ? '编辑' : '新增') + entity"
+      :save="submit"
+      :disabled="draft.reading"
+      :compact="tab !== 'employees'"
+      @close="draft = undefined"
+    >
+      <PhotoEditor v-if="tab === 'employees'" :draft="draft" />
       <div class="form">
         <template v-if="tab === 'users'">
           <label
@@ -166,11 +163,7 @@ async function submit() {
           </template></template
         >
       </div>
-      <div class="row">
-        <button class="primary" :disabled="saving || draft.reading">保存</button
-        ><button type="button" :disabled="saving" @click="draft = undefined">取消</button>
-      </div>
-    </form>
+    </FormDialog>
     <div class="panel table">
       <table v-if="tab === 'employees'">
         <thead>
@@ -199,7 +192,7 @@ async function submit() {
             <td>{{ r.department }}</td>
             <td>{{ groups.find((g) => g.id === r.groupId)?.name || '跟随默认组' }}</td>
             <td>{{ r.status === 'ACTIVE' ? '在职' : '离职' }}</td>
-            <td><button :disabled="saving" @click="edit(r)">编辑</button></td>
+            <td><button @click="edit(r)">编辑</button></td>
           </tr>
         </tbody>
       </table>

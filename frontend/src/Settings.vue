@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FormDialog from './FormDialog.vue'
 import OfficeMap from './OfficeMap.vue'
 import { ref, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
@@ -6,6 +7,7 @@ import { api, error, type Row } from './api'
 const groups = ref<Row[]>([]),
   shifts = ref<Row[]>([]),
   fence = ref<Row>({}),
+  office = ref<Row>(),
   group = ref<Row>(),
   shift = ref<Row>()
 const fields = [
@@ -47,15 +49,22 @@ function editShift(t: Row = {}) {
   }
 }
 async function save(path: string, body: Row, method = 'POST') {
-  try {
-    await api(path, body, method)
-    ElMessage.success('设置已保存')
-    group.value = undefined
-    shift.value = undefined
-    await load()
-  } catch (e) {
-    error(e)
-  }
+  await api(path, body, method)
+  ElMessage.success('设置已保存')
+  await load()
+}
+async function saveGroup() {
+  const g = group.value
+  if (g) await save('/settings/attendance-groups' + (g.id ? '/' + g.id : ''), g, g.id ? 'PUT' : 'POST')
+}
+async function saveShift() {
+  const s = shift.value
+  if (s) await save('/schedule/templates' + (s.id ? '?id=' + s.id : ''), s)
+}
+async function saveOffice() {
+  if (!office.value) return
+  const { office_name: name, lat, lng } = office.value
+  await save('/settings/fence', { name, lat, lng }, 'PUT')
 }
 </script>
 <template>
@@ -74,16 +83,12 @@ async function save(path: string, body: Row, method = 'POST') {
       </div>
       <button @click="editGroup(g)">编辑</button>
     </div>
-    <form
+    <FormDialog
       v-if="group"
-      class="stack section"
-      @submit.prevent="
-        save(
-          '/settings/attendance-groups' + (group.id ? '/' + group.id : ''),
-          group,
-          group.id ? 'PUT' : 'POST',
-        )
-      "
+      :title="group.id ? '编辑考勤组' : '新增考勤组'"
+      :save="saveGroup"
+      submit-label="保存考勤组"
+      @close="group = undefined"
     >
       <div class="form">
         <label>名称<input v-model.trim="group.name" required /></label
@@ -97,11 +102,7 @@ async function save(path: string, body: Row, method = 'POST') {
             :step="key === 'faceScoreThreshold' ? 0.0001 : 1" /></label
         ><label><input type="checkbox" v-model="group.isDefault" />设为默认组</label>
       </div>
-      <div class="row">
-        <button class="primary">保存考勤组</button
-        ><button type="button" @click="group = undefined">取消</button>
-      </div>
-    </form>
+    </FormDialog>
   </section>
   <section class="panel">
     <div class="between">
@@ -118,10 +119,12 @@ async function save(path: string, body: Row, method = 'POST') {
       </div>
       <button @click="editShift(s)">编辑</button>
     </div>
-    <form
+    <FormDialog
       v-if="shift"
-      class="stack section"
-      @submit.prevent="save('/schedule/templates' + (shift.id ? '?id=' + shift.id : ''), shift)"
+      :title="shift.id ? '编辑班次' : '新增班次'"
+      :save="saveShift"
+      submit-label="保存模板"
+      @close="shift = undefined"
     >
       <div class="form">
         <label>名称<input v-model.trim="shift.name" required /></label
@@ -141,33 +144,37 @@ async function save(path: string, body: Row, method = 'POST') {
         /></label>
       </div>
       <small>修改模板不会更改今天已有的排班。</small>
-      <div class="row">
-        <button class="primary">保存模板</button
-        ><button type="button" @click="shift = undefined">取消</button>
-      </div>
-    </form>
+    </FormDialog>
   </section>
-  <form
-    class="panel stack"
-    @submit.prevent="
-      save('/settings/fence', { name: fence.office_name, lat: fence.lat, lng: fence.lng }, 'PUT')
-    "
+  <section class="panel">
+    <div class="between">
+      <h2>办公点围栏</h2>
+      <button :disabled="!fence.id" @click="office = { ...fence }">编辑办公点</button>
+    </div>
+    <div v-if="fence.id" class="item">
+      {{ fence.office_name }}
+      <small>纬度 {{ fence.lat }} · 经度 {{ fence.lng }}</small>
+    </div>
+  </section>
+  <FormDialog
+    v-if="office"
+    title="编辑办公点"
+    :save="saveOffice"
+    submit-label="更新办公点"
+    @close="office = undefined"
   >
-    <h2>办公点围栏</h2>
     <OfficeMap
-      v-if="fence.id"
-      :lng="Number(fence.lng)"
-      :lat="Number(fence.lat)"
-      @pick="(point) => Object.assign(fence, point)"
+      :lng="Number(office.lng)"
+      :lat="Number(office.lat)"
+      @pick="(point) => office && Object.assign(office, point)"
     />
     <div class="form">
-      <label>办公点<input v-model.trim="fence.office_name" required /></label
+      <label>办公点<input v-model.trim="office.office_name" required /></label
       ><label
-        >纬度<input type="number" required min="-90" max="90" step="any" v-model="fence.lat" /></label
+        >纬度<input type="number" required min="-90" max="90" step="any" v-model="office.lat" /></label
       ><label
-        >经度<input type="number" required min="-180" max="180" step="any" v-model="fence.lng"
+        >经度<input type="number" required min="-180" max="180" step="any" v-model="office.lng"
       /></label>
     </div>
-    <div><button>更新办公点</button></div>
-  </form>
+  </FormDialog>
 </template>

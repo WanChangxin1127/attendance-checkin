@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FormDialog from './FormDialog.vue'
 import { computed, ref, watch } from 'vue'
 import { api, dateKey, pad, error, type Actor, type Row } from './api'
 import { ElMessage } from 'element-plus'
@@ -9,12 +10,30 @@ const month = ref(dateKey().slice(0, 7)),
   rows = ref<Row[]>([]),
   people = ref<Row[]>([]),
   templates = ref<Row[]>([]),
-  selected = ref<number[]>([]),
-  shift = ref<number>(),
-  targets = ref<Row[]>([]),
-  reason = ref(''),
-  assignment = ref<number>(),
-  end = ref(day.value)
+  targets = ref<Row[]>([])
+const actions = {
+  batch: ['批量排班', '保存排班'],
+  enable: ['指定调班目标', '确认指定'],
+  disable: ['撤销指定', '确认撤销'],
+  apply: ['申请调班', '提交申请'],
+}
+type Mode = keyof typeof actions
+const draft = ref<{
+  mode: Mode
+  day: string
+  end: string
+  selected: number[]
+  shift?: number
+  assignment?: number
+  reason: string
+}>()
+const activePeople = computed(() => people.value.filter((p) => p.status === 'ACTIVE'))
+function open(mode: Mode) {
+  draft.value = {
+    mode, day: day.value, end: day.value, selected: [],
+    shift: templates.value[0]?.id, assignment: targets.value[0]?.id, reason: '',
+  }
+}
 const selectedDay = computed(() => rows.value.filter((r) => r.workDate === day.value))
 const days = computed(() => {
   const first = new Date(month.value + '-01T00:00:00Z')
@@ -40,7 +59,6 @@ async function load() {
       api<Row[]>('/employees'),
       api<Row[]>('/schedule/templates'),
     ])
-    shift.value ??= templates.value[0]?.id
   } catch (e) {
     error(e)
   }
@@ -54,64 +72,47 @@ watch(
   { immediate: true },
 )
 async function choices() {
+  const date = day.value
+  targets.value = []
   try {
-    targets.value = await api<Row[]>('/schedule/swap-assignments?workDate=' + day.value)
-    assignment.value = targets.value[0]?.id
+    const list = await api<Row[]>('/schedule/swap-assignments?workDate=' + date)
+    if (date === day.value) targets.value = list
   } catch (e) {
     error(e)
   }
 }
-watch(
-  day,
-  () => {
-    end.value = day.value
-    choices()
-  },
-  { immediate: true },
-)
-async function apply() {
-  const target = targets.value.find((t) => t.id === assignment.value)
-  if (!target) return
-  try {
+watch(day, choices, { immediate: true })
+
+async function save() {
+  const d = draft.value
+  if (!d) return
+  if (d.mode === 'apply') {
+    const target = targets.value.find((t) => t.id === d.assignment)
+    if (!target) throw new Error('请选择指定班次')
     await api('/schedule/swap', {
-      workDate: day.value,
-      assignmentId: target.id,
-      toShiftId: target.toShiftId,
-      reason: reason.value,
+      workDate: d.day, assignmentId: target.id, toShiftId: target.toShiftId, reason: d.reason,
     })
     ElMessage.success('调班申请已提交')
-    reason.value = ''
-  } catch (e) {
-    error(e)
+    return
   }
-}
-async function assign(mode: string) {
-  try {
-    if (!selected.value.length) throw new Error('请先选择员工')
-    if (mode === 'batch') {
-      const dates = []
-      for (let dt = Date.parse(day.value); dt <= Date.parse(end.value); dt += 86400000)
-        dates.push(new Date(dt).toISOString().slice(0, 10))
-      if (!dates.length || dates.length > 31) throw new Error('请选择 1 至 31 天的日期范围')
-      const r = await api('/schedule/batch', {
-        employeeIds: selected.value,
-        workDates: dates,
-        shiftId: shift.value,
-      })
-      ElMessage.success('已排班 ' + r.count + ' 条，跳过 ' + r.failed.length + ' 名非在职员工')
-    } else {
-      for (const id of selected.value)
-        await api(
-          '/schedule/swap-assignments',
-          { employeeId: id, workDate: day.value, toShiftId: shift.value, enabled: mode === 'enable' },
-          'PUT',
-        )
-      ElMessage.success('指定范围已更新')
-    }
-    await Promise.all([load(), choices()])
-  } catch (e) {
-    error(e)
+  if (!d.selected.length) throw new Error('请先选择员工')
+  if (d.mode === 'batch') {
+    const dates = []
+    for (let dt = Date.parse(d.day); dt <= Date.parse(d.end) && dates.length <= 31; dt += 86400000)
+      dates.push(new Date(dt).toISOString().slice(0, 10))
+    if (!dates.length || dates.length > 31) throw new Error('请选择 1 至 31 天的日期范围')
+    const r = await api('/schedule/batch', {
+      employeeIds: d.selected, workDates: dates, shiftId: d.shift,
+    })
+    ElMessage.success('已排班 ' + r.count + ' 条，跳过 ' + r.failed.length + ' 名非在职员工')
+  } else {
+    for (const id of d.selected)
+      await api('/schedule/swap-assignments', {
+        employeeId: id, workDate: d.day, toShiftId: d.shift, enabled: d.mode === 'enable',
+      }, 'PUT')
+    ElMessage.success('指定范围已更新')
   }
+  await Promise.all([load(), choices()])
 }
 </script>
 <template>
@@ -147,37 +148,54 @@ async function assign(mode: string) {
     <p class="empty" v-if="!selectedDay.length">这天还没有排班</p>
   </section>
   <section class="panel stack">
-    <h2>申请调班</h2>
-    <form v-if="targets.length" class="form" @submit.prevent="apply">
-      <label
-        >指定班次<select v-model="assignment">
-          <option v-for="t in targets" :key="t.id" :value="t.id">{{ t.name }}</option>
-        </select></label
-      ><label>申请原因<input v-model.trim="reason" required maxlength="255" /></label
-      ><button class="primary">提交申请</button>
-    </form>
-    <p v-else class="muted">当天没有指定的可调班次，请联系主管或 HR。</p>
-  </section>
-  <section v-if="user.role !== 'EMPLOYEE'" class="panel stack">
-    <h2>{{ globalRole ? '批量排班与调班指定' : '指定调班目标' }} · {{ day }}</h2>
-    <div class="row people">
-      <label v-for="p in people.filter((p) => p.status === 'ACTIVE')" :key="p.id"
-        ><input type="checkbox" v-model="selected" :value="p.id" />{{ p.name }}</label
-      >
-    </div>
-    <div class="form">
-      <label
-        >班次<select v-model="shift">
-          <option v-for="t in templates" :key="t.id" :value="t.id">{{ t.name }}</option>
-        </select></label
-      ><label v-if="globalRole">排班截止日<input type="date" v-model="end" :min="day" /></label
-      ><button v-if="globalRole" class="primary" @click="assign('batch')">保存排班</button>
-    </div>
     <div class="toolbar">
-      <button @click="assign('enable')">指定当日调班目标</button
-      ><button @click="assign('disable')">撤销指定</button>
+      <button class="primary" :disabled="!targets.length" @click="open('apply')">申请调班</button>
+      <button v-if="globalRole" @click="open('batch')">批量排班</button>
+      <template v-if="user.role !== 'EMPLOYEE'">
+        <button @click="open('enable')">指定调班目标</button>
+        <button @click="open('disable')">撤销指定</button>
+      </template>
     </div>
+    <p v-if="!targets.length" class="muted">当天没有指定的可调班次，请联系主管或 HR。</p>
   </section>
+  <FormDialog
+    v-if="draft"
+    :title="actions[draft.mode][0]"
+    :submit-label="actions[draft.mode][1]"
+    :compact="draft.mode === 'apply'"
+    :save="save"
+    @close="draft = undefined"
+  >
+    <p>{{ draft.mode === 'batch' ? '排班开始日' : '排班日期' }} · {{ draft.day }}</p>
+    <template v-if="draft.mode === 'apply'">
+      <label>指定班次
+        <select v-model="draft.assignment" required>
+          <option v-for="t in targets" :key="t.id" :value="t.id">{{ t.name }}</option>
+        </select>
+      </label>
+      <label>申请原因<input v-model.trim="draft.reason" required maxlength="255" /></label>
+    </template>
+    <template v-else>
+      <div class="form">
+        <label>班次
+          <select v-model="draft.shift" required>
+            <option v-for="t in templates" :key="t.id" :value="t.id">{{ t.name }}</option>
+          </select>
+        </label>
+        <label v-if="draft.mode === 'batch'">排班截止日
+          <input type="date" v-model="draft.end" :min="draft.day" required />
+        </label>
+      </div>
+      <div role="group" aria-label="选择员工">
+        <strong>选择员工</strong> <small>已选 {{ draft.selected.length }} 人</small>
+        <div class="row people">
+          <label v-for="p in activePeople" :key="p.id">
+            <input type="checkbox" v-model="draft.selected" :value="p.id" />{{ p.name }}
+          </label>
+        </div>
+      </div>
+    </template>
+  </FormDialog>
 </template>
 <style scoped>
 .grid {
