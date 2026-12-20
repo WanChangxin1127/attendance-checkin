@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import FormDialog from './FormDialog.vue'
 import OfficeMap from './OfficeMap.vue'
+import WifiSettings from './WifiSettings.vue'
 import { ref, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { api, error, type Row } from './api'
@@ -146,6 +147,7 @@ async function saveOffice() {
       <small>修改模板不会更改今天已有的排班。</small>
     </FormDialog>
   </section>
+  <WifiSettings />
   <section class="panel">
     <div class="between">
       <h2>办公点围栏</h2>

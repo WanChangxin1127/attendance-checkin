@@ -17,6 +17,7 @@ Employee Attendance Check-in System: a demo attendance management system for emp
 | Identity & access | Four roles: employee, department supervisor, HR attendance admin, system admin, with role-based menus and data scope |
 | Organization | Departments, employee profiles, private photo uploads, previews, replacement, deletion and individual consent |
 | Scheduling | Shift templates (including overnight shifts), schedules, assigned shift swaps and swap request approval |
+| Company Wi-Fi | HR and system administrators manage the shared network list under Attendance Settings. Changes take effect immediately. Check-in requires a trusted verification provider and proof from a managed device. |
 | Check-in | Geofence, Wi-Fi and face verification; clock-in and clock-out, idempotency and duplicate check-in hints |
 | Exceptions & makeup | Late, early leave, missing punch and absenteeism evaluation; in-app reminders; makeup requests with supervisor/HR approval and automatic daily recalculation |
 | Monthly report | Department monthly attendance report with streaming Excel export |

@@ -1,0 +1,21 @@
+{
+  "results": [
+    [
+      "GET 公司 WiFi",
+      200
+    ],
+    [
+      "POST 公司 WiFi",
+      201
+    ],
+    [
+      "PUT 公司 WiFi",
+      204
+    ],
+    [
+      "DELETE 公司 WiFi",
+      204
+    ]
+  ],
+  "failures": 0
+}

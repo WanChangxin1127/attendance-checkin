@@ -117,6 +117,8 @@ module.exports = async ({
     403,
     4002,
   )
+  const denied = await face('timeout', 422, 4010)
+  await send(emp, 'IN', { checkType: 'FACE', photoVersion: version, fallbackId: denied.data.fallbackId, wifiProof: 'guest' }, 403, 4008)
   const fault = await face('timeout', 422, 4010)
   const fallback = await send(emp, 'IN', { ...retry, fallbackId: fault.data.fallbackId })
   eq([fallback.status, fallback.checkType], ['DEGRADED', 'GPS'])

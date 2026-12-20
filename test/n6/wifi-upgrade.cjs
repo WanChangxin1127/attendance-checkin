@@ -70,9 +70,11 @@ async function test() {
   const {id,version} = result.networks[0]
   await call(path+'/'+id+'?version='+version+'&confirmLast=true',token,'DELETE',undefined,204)
   await stop()
-  await start('Office')
+  const restarted = await start('Office')
   assert.equal((await db.query('select count(*) n from chk_wifi_network'))[0][0].n,0)
   console.log('PASS W01 invalid import rollback, deduplication, HR removal and restart')
+  process.env.DEMO_PASSWORD = env.DEMO_PASSWORD
+  await require('./wifi-ui.cjs')(restarted, 'artifacts/wifi-n6')
 }
 test().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{
   await stop()

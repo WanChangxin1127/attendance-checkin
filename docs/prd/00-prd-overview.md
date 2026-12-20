@@ -1,4 +1,6 @@
-# PRD 总览：员工考勤打卡系统  v1.4  2026-12-20
+# PRD 总览：员工考勤打卡系统  v1.5  2026-12-20
+
+> [v1.5 公司 WiFi 设置](../01_详细需求.md#12-v15-公司-wifi-设置)已通过 G1 确认。
 
 > [v1.4 本人修改密码](../01_详细需求.md#11-v14-本人修改密码)已通过 G1 确认，仅涉及身份与权限。
 
@@ -19,7 +21,7 @@
 | 身份与权限 | identity-access | Generic | 登录、本人修改密码、角色、菜单与数据可见范围 |
 | 组织员工 | organization | Supporting | 员工档案与部门树，提供「谁属于哪个部门」 |
 | 排班 | scheduling | Core | 班次模板、日历/批量排班、调班申请与审批 |
-| 打卡 | checkin | Core | 打卡记录、位置围栏、人脸核身、幂等提交 |
+| 打卡 | checkin | Core | 打卡记录、位置围栏、公司 WiFi 白名单与核验、人脸核身、幂等提交 |
 | 考勤判定与处置 | attendance-disposition | Core | 考勤组与规则配置、异常判定、补卡审批、重算与提醒 |
 | 报表 | reporting | Supporting | 月度汇总、按人/部门查询、Excel 导出 |
 
@@ -71,7 +73,7 @@ flowchart LR
 | 身份与权限 | [identity-access-prd.md](identity-access-prd.md) | Generic | 原基线已通过，FR-IDENT-5～7 已通过 G1 确认 |
 | 组织员工 | [organization-prd.md](organization-prd.md) | Supporting | v1.3 照片管理与授权已通过 G1 确认 |
 | 排班 | [scheduling-prd.md](scheduling-prd.md) | Core | G1 基线已通过 |
-| 打卡 | [checkin-prd.md](checkin-prd.md) | Core | v1.3 现场照定位与核身已通过 G1 确认 |
+| 打卡 | [checkin-prd.md](checkin-prd.md) | Core | v1.3 已确认，FR-CHK-14～16 公司 WiFi 设置已通过 G1 确认 |
 | 考勤判定与处置 | [attendance-disposition-prd.md](attendance-disposition-prd.md) | Core | G1 基线已通过 |
 | 报表 | [reporting-prd.md](reporting-prd.md) | Supporting | G1 基线已通过 |
 

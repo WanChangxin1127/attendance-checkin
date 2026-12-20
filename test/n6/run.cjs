@@ -41,6 +41,7 @@ const mock = http.createServer(async (req, res) => {
       JSON.stringify({ livenessPassed: faceResult !== 'spoof', score: Number(faceResult) || 0.99 }),
     )
   }
+  if (req.url === '/wifi' && p.proof === 'timeout') return
   if (req.url === '/wifi')
     return res.end(
       JSON.stringify({
@@ -189,6 +190,7 @@ async function run() {
     'password',
     'identity',
     'punch',
+    'wifi',
     'disposition',
     'report',
     'browser',

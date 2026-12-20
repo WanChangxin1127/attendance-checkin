@@ -1,0 +1,130 @@
+{
+  "info": {
+    "name": "公司 WiFi 管理",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "GET 公司 WiFi",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/api/settings/wifi",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200))",
+              "pm.test(\"名单\", () => pm.expect(pm.response.json().networks).to.be.an(\"array\"))"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST 公司 WiFi",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/settings/wifi",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"ssid\": \"Newman\", \"enabled\": true}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201))",
+              "pm.environment.set(\"wifiId\", pm.response.json().id)"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PUT 公司 WiFi",
+      "request": {
+        "method": "PUT",
+        "url": "{{base}}/api/settings/wifi/{{wifiId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"ssid\": \"Newman\", \"enabled\": false, \"version\": 1}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204))"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "DELETE 公司 WiFi",
+      "request": {
+        "method": "DELETE",
+        "url": "{{base}}/api/settings/wifi/{{wifiId}}?version=2",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204))"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

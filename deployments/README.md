@@ -24,7 +24,7 @@
 | PORT | 页面与 API 共用端口，默认 8080 |
 | DB_PORT、REDIS_PORT、RABBITMQ_PORT、RABBITMQ_MANAGEMENT_PORT | 宿主机回环端口，默认 13306、16379、5673、15673 |
 | FACE_MODE | 默认 disabled。sdk 需要下述挂载。mock 仅限 ASPNETCORE_ENVIRONMENT=Development |
-| WIFI_PROVIDER、WIFI_SECRET、WIFI_ALLOWLIST | 可信 WiFi 验证 HTTPS 地址、令牌和逗号分隔的 SSID。缺凭据时使用 GPS |
+| WIFI_PROVIDER、WIFI_SECRET、WIFI_ALLOWLIST | 可信核验 HTTPS 地址、服务令牌、首次启动导入的逗号分隔 SSID。后续通过考勤设置维护 |
 | REMINDER_URL、HUNYUAN_KEY | 可选 HTTPS 提醒接口及密钥，失败时采用本地模板 |
 | OPENAPI_ENABLED | 设置 true 后访问 /v3/api-docs，默认关闭 |
 
@@ -74,3 +74,9 @@ dotnet artifacts/publish/Attendance.Api.dll
 ```
 
 开发时可改用 `dotnet run --project src/Api` 和 `npm.cmd --prefix frontend run dev`，前端开发端口 5173，API_TARGET 默认 http://127.0.0.1:8080。
+
+## 公司 WiFi
+
+应用启动时从 src/db/wifi.sql 建立名单与变更审计表，首次部署或升级需要建表权限。首次启动按逗号拆分 WIFI_ALLOWLIST，去除首尾空白、空项及完全相同的重复项。非法项会中止导入并提示序号，修正后再启动。初始化后仅从数据库读取，删空也不会重新导入。使用 hr 或 admin 登录「考勤设置 → 公司 WiFi」，添加、编辑、停用或删除全公司共用的网络。名称区分大小写，变更保存即生效。
+
+企业终端通过 window.attendanceNetwork.getProof() 返回本次凭据。服务端向 WIFI_PROVIDER 发送 HTTPS POST，提交 proof 和 employeeId，配置令牌时使用 Bearer 鉴权。仅接受核验通过的 { "verified": true, "ssid": "Office" } 且名称精确匹配启用项。服务地址配置状态不代表终端已接入。缺少可信凭据时可改用 GPS，不接受员工手填网络名。不要把 WiFi 密码填入上述变量。
