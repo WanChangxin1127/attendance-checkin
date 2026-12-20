@@ -67,14 +67,13 @@ internal class Verification(IHttpClientFactory http, ILogger<Verification> log, 
         catch (Exception ex) when (!ct.IsCancellationRequested) { log.LogWarning("Provider unavailable: {Cause}", ex.GetType().Name); }
         return new();
     }
+    internal bool WifiConfigured => Uri.TryCreate(Env("WIFI_PROVIDER"), UriKind.Absolute, out var uri) && AllowProvider(uri);
     internal virtual async Task<string> WifiAsync(long employeeId, string proof, CancellationToken ct)
     {
         Need(proof.Length is > 0 and < 4096, 422, 4007);
         var r = await CallAsync(Env("WIFI_PROVIDER"), new { proof, employeeId }, Env("WIFI_SECRET"), ct);
         Need(r.V("verified") is true, 422, 4007);
-        var ssid = r.S("ssid");
-        Need(ssid != "" && Env("WIFI_ALLOWLIST").Split(',', StringSplitOptions.TrimEntries).Contains(ssid), 403, 4008);
-        return ssid;
+        return r.V("ssid") as string ?? "";
     }
     internal async Task<string> ReminderAsync(string type, string detail, CancellationToken ct)
     {

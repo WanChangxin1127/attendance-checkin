@@ -50,6 +50,17 @@ internal static class Routes
         });
         api.MapPost("/settings/attendance-groups", (HttpContext c, Organization org, JsonElement body) => org.GroupAsync(User(c), null, Body(body)));
         api.MapPut("/settings/attendance-groups/{id:long}", (HttpContext c, Organization org, long id, JsonElement body) => org.GroupAsync(User(c), id, Body(body)));
+        var wifi = api.MapGroup("/settings/wifi");
+        wifi.MapGet("", (HttpContext c, WifiSettings settings) => settings.ListAsync(User(c)));
+        wifi.MapPost("", (HttpContext c, WifiSettings settings, JsonElement body) =>
+            settings.SaveAsync(User(c), null, Body(body), 0, false)).Produces(201);
+        wifi.MapPut("/{id:long}", (HttpContext c, WifiSettings settings, long id, JsonElement body) =>
+        {
+            var form = Body(body);
+            return settings.SaveAsync(User(c), id, form, form.Int("version"), form.V("confirmLast") is true);
+        }).Produces(204);
+        wifi.MapDelete("/{id:long}", (HttpContext c, WifiSettings settings, long id, int version, bool? confirmLast) =>
+            settings.SaveAsync(User(c), id, null, version, confirmLast == true)).Produces(204);
         api.MapGet("/settings/fence", (Organization org) => org.FenceAsync());
         api.MapPut("/settings/fence", (HttpContext c, Organization org, JsonElement body) => org.SetFenceAsync(User(c), Body(body)));
 

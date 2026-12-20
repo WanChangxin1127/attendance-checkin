@@ -105,7 +105,7 @@ export function usePunch() {
         await submit(direction, true, mode, fallbackId)
         return
       }
-      if ([4007, 4010].includes(e.code)) {
+      if ([4007, 4010, 4018].includes(e.code)) {
         capture.value = ''
         await ElMessageBox.confirm(e.message, '切换打卡方式', {
           confirmButtonText: '使用 GPS',

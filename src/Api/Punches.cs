@@ -1,5 +1,5 @@
 using Microsoft.Extensions.Caching.Memory;
-internal sealed class Punches(Store db, Schedule schedule, Organization org, Clock clock, Verification verifier, PhotoStore photos,
+internal sealed class Punches(Store db, Schedule schedule, Organization org, Clock clock, Verification verifier, WifiSettings wifi, PhotoStore photos,
     IMemoryCache fallback, ILogger<Punches> log, AttendanceEvents events)
 {
     internal async Task<object> TodayAsync(long emp)
@@ -122,7 +122,7 @@ internal sealed class Punches(Store db, Schedule schedule, Organization org, Clo
         }
         (double? score, string? office) = method == "FACE" ? await VerifyAsync(emp, day, direction, p, g, ct) : (null, null);
         var actual = method == "FACE" && score == null ? (p.ContainsKey("wifiProof") ? "WIFI" : "GPS") : method;
-        var ssid = actual == "WIFI" ? await verifier.WifiAsync(emp, p.S("wifiProof"), ct) : null;
+        var ssid = actual == "WIFI" ? await wifi.VerifyAsync(emp, p.S("wifiProof"), ct) : null;
         if (actual == "GPS") office = await ValidateLocationAsync(p.Number("lat"), p.Number("lng"), g.Int("geofence_radius_meters"));
         var source = actual == "WIFI" ? "TRUSTED_WIFI" : actual == "GPS" || verifier.Mock ? "DEVICE_GPS" : "PHOTO_GPS";
         var demo = method == "FACE" && verifier.Mock;

@@ -37,6 +37,7 @@ internal static class HostSetup
         services.AddSingleton<PhotoStore>();
         services.AddHostedService(sp => sp.GetRequiredService<PhotoStore>());
         services.AddSingleton<Cache>().AddSingleton<Clock>().AddSingleton<Verification>();
+        services.AddScoped<WifiSettings>();
         services.AddScoped<AttendanceEvents>().AddScoped<Identity>().AddScoped<Organization>().AddScoped<Schedule>().AddScoped<Punches>().AddScoped<Disposition>().AddScoped<Reports>();
         services.AddHttpClient("verification", c => c.Timeout = TimeSpan.FromSeconds(2.5)).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
         services.AddMemoryCache();
@@ -98,6 +99,7 @@ internal static class HostSetup
             (('org_employee','photo_origin',12),('chk_attendance_record','location_name',128),('chk_attendance_record','location_source',24))
             """);
         if (columns.Int("n") != 3) throw new InvalidOperationException("Run database migration 1.3-photo.sql before startup");
+        await WifiSettings.InitializeAsync(db, ct);
         app.Services.GetRequiredService<PhotoStore>().Check();
         var face = app.Services.GetRequiredService<Verification>();
         face.Warmup();
